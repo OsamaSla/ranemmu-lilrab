@@ -96,15 +96,16 @@ console.log(`\nURL:\n${url}\n`);
 if (patch) {
   const ts = resolve('src/data/tutorials.ts');
   const src = readFileSync(ts, 'utf8');
+  // Patch the Arabic entry in TUTORIAL_MP4_URLS (the first `ar:` in the file).
   const out = src.replace(
-    /export const TUTORIAL_MP4_URL: string = '[^']*';/,
-    `export const TUTORIAL_MP4_URL: string = '${url}';`,
+    /(ar:\s*)(?:'[^']*'|`[^`]*`)/,
+    (_match, prefix) => `${prefix}'${url}'`,
   );
   if (out === src) {
-    console.warn('! could not find TUTORIAL_MP4_URL in src/data/tutorials.ts — set it manually.');
+    console.warn('! could not find the Arabic MP4 entry in src/data/tutorials.ts — set it manually.');
   } else {
     writeFileSync(ts, out);
-    console.log('patched src/data/tutorials.ts (TUTORIAL_MP4_URL)');
+    console.log('patched src/data/tutorials.ts (TUTORIAL_MP4_URLS.ar)');
   }
 }
 

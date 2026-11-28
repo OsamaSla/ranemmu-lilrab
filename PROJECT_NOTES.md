@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-11-26, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Language button added to home screen custom header. Typecheck + ESLint clean.
+Last verified: 2026-11-28, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Typecheck + ESLint clean.
 
 ## 1. What this is
 
@@ -1985,6 +1985,31 @@ Follow-up refinements to the carousel (same file):
   translations are never truncated.
 - Kept in sync with a prior commit (`03f26984`) that added the LanguageButton
   to the home screen. Verified `npm run typecheck` + `npm run lint` clean.
+
+## 35. Per-language tutorial videos (2026-11-28)
+
+- `src/data/tutorials.ts` now exports `TUTORIAL_MP4_URLS` and
+  `TUTORIAL_YOUTUBE_URLS` keyed by `LocaleCode` (ar/en/de/he), plus
+  `tutorialMp4Url(locale)` / `tutorialYoutubeUrl(locale)` helpers that fall back
+  to Arabic. The old single `TUTORIAL_MP4_URL` / `TUTORIAL_YOUTUBE_URL` exports
+  are gone.
+- All four MP4s live on **one GitHub Release** (tag `tutorial-on-publish`):
+  `tutorial-ar.mp4`, `tutorial-en.mp4`, `tutorial-de.mp4`, `tutorial-he.mp4`.
+  The old `AA.mp4` asset is **404** — do not point at it. YouTube links per
+  language live in the same map.
+- `TutorialVideoCard.tsx` reads `locale` from `useT()` and picks the matching
+  video, so switching the UI language swaps the tutorial. Failure state is
+  tracked per locale (`failedLocale`), so a broken file for one language does
+  not disable inline playback for the others. `useVideoPlayer` recreates the
+  player when the source changes (keyed on `JSON.stringify(parsedSource)`).
+- **Web inline caveat:** GitHub serves release assets with
+  `content-type: application/octet-stream` + `content-disposition: attachment`,
+  so inline `<video>` playback is reliable on native but may fall back to the
+  YouTube button on web. Verified with HEAD requests (all four MP4s return
+  `200`, `accept-ranges: bytes`; sizes 3.9–5.7 MB).
+- Scripts updated to patch the map entries instead of the removed constants:
+  `scripts/tutorial/publish_video.mjs` (Arabic MP4, first `ar:` in the file) and
+  `scripts/tutorial/upload_youtube.py` (`TUTORIAL_YOUTUBE_URLS.ar`).
 
 
 

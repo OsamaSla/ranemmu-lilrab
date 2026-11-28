@@ -67,13 +67,14 @@ def get_service(client_secret, token_path):
 def patch_ts(url):
     ts = os.path.join(ROOT, "src", "data", "tutorials.ts")
     src = open(ts, encoding="utf-8").read()
-    out = re.sub(r"export const TUTORIAL_YOUTUBE_URL: string = '[^']*';",
-                 f"export const TUTORIAL_YOUTUBE_URL: string = '{url}';", src)
+    # Patch the Arabic entry inside TUTORIAL_YOUTUBE_URLS (not the MP4 map).
+    pattern = r"(TUTORIAL_YOUTUBE_URLS: Record<LocaleCode, string> = \{[^}]*?ar:\s*)'[^']*'"
+    out = re.sub(pattern, lambda m: m.group(1) + f"'{url}'", src, count=1, flags=re.S)
     if out == src:
-        print("! could not find TUTORIAL_YOUTUBE_URL in src/data/tutorials.ts")
+        print("! could not find the Arabic entry in TUTORIAL_YOUTUBE_URLS — set it manually")
         return False
     open(ts, "w", encoding="utf-8").write(out)
-    print("patched src/data/tutorials.ts (TUTORIAL_YOUTUBE_URL)")
+    print("patched src/data/tutorials.ts (TUTORIAL_YOUTUBE_URLS.ar)")
     return True
 
 

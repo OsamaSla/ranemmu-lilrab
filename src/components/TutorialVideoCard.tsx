@@ -1,8 +1,10 @@
 /**
  * TutorialVideoCard — video help for non-technical users.
  *
- * Two modes, chosen automatically:
- * - MP4_URL set → tap-to-load inline `expo-video` player (no autoplay,
+ * The video is chosen from the current UI language (`tutorialMp4Url` /
+ * `tutorialYoutubeUrl`, both fall back to Arabic). Two modes, chosen
+ * automatically:
+ * - MP4 available → tap-to-load inline `expo-video` player (no autoplay,
  *   saves mobile data), native controls + fullscreen.
  * - YouTube URL only → big button opens it in the system browser / app.
  * - Neither set → card shows the text guide with a "soon" hint, never broken.
@@ -15,7 +17,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { TUTORIAL_MP4_URL, TUTORIAL_YOUTUBE_URL } from '../data/tutorials';
+import { tutorialMp4Url, tutorialYoutubeUrl } from '../data/tutorials';
 import { useT } from '../hooks/useT';
 import { useTheme } from '../hooks/useTheme';
 import { radius, spacing } from '../theme/tokens';
@@ -23,28 +25,32 @@ import { AppText } from './AppText';
 import { Card } from './Card';
 
 export function TutorialVideoCard() {
-  const { t, direction } = useT();
+  const { t, direction, locale } = useT();
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Track which locale failed, not a global flag: a broken file for one
+  // language must not disable inline playback for the others.
+  const [failedLocale, setFailedLocale] = useState<string | null>(null);
 
-  const hasInline = TUTORIAL_MP4_URL.trim().length > 0 && !failed;
-  const hasYoutube = TUTORIAL_YOUTUBE_URL.trim().length > 0;
+  const mp4Url = tutorialMp4Url(locale);
+  const youtubeUrl = tutorialYoutubeUrl(locale);
+  const hasInline = mp4Url.trim().length > 0 && failedLocale !== locale;
+  const hasYoutube = youtubeUrl.trim().length > 0;
 
-  // Created lazily-loaded: null source buffers nothing until the user taps
-  // play, which matters on metered connections.
-  const player = useVideoPlayer(hasInline ? TUTORIAL_MP4_URL : null, (p) => {
+  // Recreated when the locale (source) changes; null buffers nothing until
+  // the user taps play, which matters on metered connections.
+  const player = useVideoPlayer(hasInline ? mp4Url : null, (p) => {
     p.loop = false;
   });
 
   const openYoutube = async () => {
     if (!hasYoutube) return;
     try {
-      await WebBrowser.openBrowserAsync(TUTORIAL_YOUTUBE_URL);
+      await WebBrowser.openBrowserAsync(youtubeUrl);
     } catch {
       // In-app browser unavailable (rare) — fall back to the OS handler
       // so the YouTube app / external browser opens instead.
-      Linking.openURL(TUTORIAL_YOUTUBE_URL).catch(() => {});
+      Linking.openURL(youtubeUrl).catch(() => {});
     }
   };
 
@@ -57,7 +63,7 @@ export function TutorialVideoCard() {
     try {
       player.play();
     } catch {
-      setFailed(true);
+      setFailedLocale(locale);
     }
   };
 
