@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-11-28, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Typecheck + ESLint clean.
+Last verified: 2026-11-29, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Language button has a reduced-motion-aware idle bounce. Typecheck + ESLint clean.
 
 ## 1. What this is
 
@@ -1985,6 +1985,16 @@ Follow-up refinements to the carousel (same file):
   translations are never truncated.
 - Kept in sync with a prior commit (`03f26984`) that added the LanguageButton
   to the home screen. Verified `npm run typecheck` + `npm run lint` clean.
+- **Idle attention motion (2026-11-29):** `LanguageButton` gives three small
+  hops (translateY 5/4/3px, scale to 1.06) and then rests ~6s, so the switcher
+  is discoverable. Implemented with the classic RN `Animated` API (same as the
+  home carousel; Reanimated is installed but unused in app code). It pauses
+  while the picker modal is open and never starts when
+  `AccessibilityInfo.isReduceMotionEnabled()` is true (on web this maps to
+  `prefers-reduced-motion`), stopping if that setting changes later. Verified
+  in headless Edge: transform cycles normally, and stays `matrix(1,0,0,1,0,0)`
+  under reduced motion. External `style` now lands on an `Animated.View`
+  wrapper, not the `Pressable`.
 
 ## 35. Per-language tutorial videos (2026-11-28)
 
@@ -2002,11 +2012,19 @@ Follow-up refinements to the carousel (same file):
   tracked per locale (`failedLocale`), so a broken file for one language does
   not disable inline playback for the others. `useVideoPlayer` recreates the
   player when the source changes (keyed on `JSON.stringify(parsedSource)`).
-- **Web inline caveat:** GitHub serves release assets with
+- **Web inline verified (2026-11-28):** GitHub serves release assets with
   `content-type: application/octet-stream` + `content-disposition: attachment`,
-  so inline `<video>` playback is reliable on native but may fall back to the
-  YouTube button on web. Verified with HEAD requests (all four MP4s return
-  `200`, `accept-ranges: bytes`; sizes 3.9–5.7 MB).
+  which looked like it would block `<video>`, but a real browser (headless Edge
+  via `playwright-core`) loads **and plays** them inline anyway — measured
+  `duration 144.8s`, 1280×720, `currentTime` advancing to 1.35s with
+  `paused: false`. So GitHub alone is enough; **do not** migrate to Firebase
+  Storage for this. HEAD checks: all four MP4s `200`, `accept-ranges: bytes`,
+  3.9–5.7 MB.
+- **Firebase Storage is not free on Spark:** the pricing page marks Cloud
+  Storage "Not applicable" on the Spark plan — it requires Blaze (a billing
+  account), even though Blaze carries no-cost quotas. This project stays on
+  Spark, so the `publish_video.mjs` Firebase path is a dead end unless the plan
+  changes.
 - Scripts updated to patch the map entries instead of the removed constants:
   `scripts/tutorial/publish_video.mjs` (Arabic MP4, first `ar:` in the file) and
   `scripts/tutorial/upload_youtube.py` (`TUTORIAL_YOUTUBE_URLS.ar`).

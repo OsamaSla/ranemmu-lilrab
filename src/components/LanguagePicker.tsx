@@ -11,8 +11,18 @@
  * current UI language must still recognise their own.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
 import { AppText } from './AppText';
 import { Card } from './Card';
@@ -29,25 +39,120 @@ export const LANGUAGE_OPTIONS: { value: LocaleCode; label: string; code: string 
   { value: 'he', label: 'עברית', code: 'HE' },
 ];
 
+/**
+ * Idle attention motion for the language pill.
+ *
+ * New users rarely notice the switcher, so the pill gives three quick hops
+ * and then rests for several seconds. It is purely decorative: the loop never
+ * starts when the OS asks for reduced motion (and stops if that setting is
+ * turned on later), and it pauses while the picker sheet is open.
+ */
+function useLanguageAttention(paused: boolean) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const [translateY] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (paused) {
+      scale.setValue(1);
+      translateY.setValue(0);
+      return;
+    }
+
+    const useNativeDriver = Platform.OS !== 'web';
+    let running = false;
+    let cancelled = false;
+    let loop: Animated.CompositeAnimation | null = null;
+
+    const hop = (height: number) =>
+      Animated.parallel([
+        Animated.timing(translateY, {
+          toValue: -height,
+          duration: 150,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver,
+        }),
+        Animated.timing(scale, {
+          toValue: 1.06,
+          duration: 150,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver,
+        }),
+      ]);
+
+    const settle = () =>
+      Animated.parallel([
+        Animated.spring(translateY, { toValue: 0, speed: 16, bounciness: 7, useNativeDriver }),
+        Animated.spring(scale, { toValue: 1, speed: 16, bounciness: 7, useNativeDriver }),
+      ]);
+
+    const start = () => {
+      if (cancelled || running) return;
+      running = true;
+      loop = Animated.loop(
+        Animated.sequence([
+          hop(5),
+          settle(),
+          hop(4),
+          settle(),
+          hop(3),
+          settle(),
+          Animated.delay(6000),
+        ]),
+      );
+      loop.start();
+    };
+
+    const stop = () => {
+      running = false;
+      loop?.stop();
+      loop = null;
+      translateY.setValue(0);
+      scale.setValue(1);
+    };
+
+    // `isReduceMotionEnabled` is a promise on native; on web it resolves from
+    // the `prefers-reduced-motion` media query.
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduced) => {
+        if (!reduced) start();
+      })
+      .catch(() => start());
+
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (reduced) => {
+      if (reduced) stop();
+      else start();
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.remove();
+      stop();
+    };
+  }, [paused, scale, translateY]);
+
+  return { transform: [{ translateY }, { scale }] };
+}
+
 export function LanguageButton({ style }: { style?: ViewStyle }) {
   const { t } = useT();
   const { colors } = useTheme();
   const locale = useSettings((s) => s.locale);
   const setLocale = useSettings((s) => s.setLocale);
   const [open, setOpen] = useState(false);
+  const attention = useLanguageAttention(open);
 
   const current = LANGUAGE_OPTIONS.find((option) => option.value === locale) ?? LANGUAGE_OPTIONS[0];
   const close = () => setOpen(false);
 
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`${t('settings.language')} — ${current.label}`}
-        android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
-        style={({ pressed }) => [
-          {
+      <Animated.View style={[style, attention]}>
+        <Pressable
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('settings.language')} — ${current.label}`}
+          android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
+          style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
@@ -58,14 +163,13 @@ export function LanguageButton({ style }: { style?: ViewStyle }) {
             borderColor: 'rgba(255,255,255,0.28)',
             backgroundColor: 'rgba(255,255,255,0.16)',
             opacity: pressed ? 0.7 : 1,
-          },
-          style,
-        ]}>
-        <MaterialCommunityIcons name="translate" size={16} color={colors.onPrimary} />
-        <AppText variant="caption" color={colors.onPrimary} style={{ fontWeight: '700', letterSpacing: 0.5 }}>
-          {current.code}
-        </AppText>
-      </Pressable>
+          })}>
+          <MaterialCommunityIcons name="translate" size={16} color={colors.onPrimary} />
+          <AppText variant="caption" color={colors.onPrimary} style={{ fontWeight: '700', letterSpacing: 0.5 }}>
+            {current.code}
+          </AppText>
+        </Pressable>
+      </Animated.View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <View
