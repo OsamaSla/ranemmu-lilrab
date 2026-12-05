@@ -206,6 +206,8 @@ export const de: PartialDictionary = {
   'admin.convertToStanza': 'Zur Strophe',
   'admin.refrain': 'Kehrvers',
   'admin.stanza': 'Strophe',
+  'admin.stanzaNumber': 'Strophennummer',
+  'admin.stanzaNumberHint': 'Gib eine neue Nummer ein, um eine Strophe zu verschieben — die übrigen werden automatisch neu nummeriert.',
   'structure.title': 'Metrum des Buches der geistlichen Lieder',
   'structure.subtitle': 'Lieder mit demselben Metrum',
   'structure.empty': 'Keine eingeordneten Lieder',

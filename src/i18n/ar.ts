@@ -222,6 +222,8 @@ admin: {
     convertToStanza: 'تحويل إلى مقطع',
     refrain: 'قرار',
     stanza: 'مقطع',
+    stanzaNumber: 'رقم البيت',
+    stanzaNumberHint: 'لتغيير ترتيب بيت، اكتب رقمه الجديد — تُعاد ترقيم بقية البيوت تلقائيًا.',
   },
 
   structure: {

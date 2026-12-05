@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-11-29, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Language button has a reduced-motion-aware idle bounce. Typecheck + ESLint clean.
+Last verified: 2026-12-05, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas by typing a new number. Typecheck + ESLint clean.
 
 ## 1. What this is
 
@@ -2028,6 +2028,33 @@ Follow-up refinements to the carousel (same file):
 - Scripts updated to patch the map entries instead of the removed constants:
   `scripts/tutorial/publish_video.mjs` (Arabic MP4, first `ar:` in the file) and
   `scripts/tutorial/upload_youtube.py` (`TUTORIAL_YOUTUBE_URLS.ar`).
+
+## 36. Reader edit button + stanza-number reordering (2026-12-05)
+
+- The whole-hymn editor is no longer only in the reader's 3-dots menu. Editors
+  get a pencil (`pencil-outline`, label `admin.editHymn`) beside the hymn
+  number in `ReaderToolbar`: the title row is a `direction.row` with
+  `gap: spacing.sm` (8 px, measured in the browser). `onEdit` is optional and
+  passed only when `useCanEdit()` is true (`src/app/(tabs)/hymn/[id].tsx`).
+  Because the title and pencil are centred as a pair, the title shifts a few
+  pixels when the pencil is present; that is intentional, not a layout bug.
+- `admin-edit.tsx`: the per-stanza up/down arrows were replaced by an editable
+  printed stanza number. Typing 2 on stanza 1 moves it to position 2 and
+  renumbers the rest (`moveStanzaToNumber` → `moveStanza`, insert/remove
+  semantics — not a swap). In a refrain hymn the refrain card shows only the
+  printed word and has **no** number box: `stanzaOrdinalsOf()` counts real
+  stanzas only, the same rule as `renumberLabels`. The move is committed on
+  blur or Done, never per keystroke; `lastStanzaCommit` stops a submit+blur
+  pair from replaying the move. `digitsOnly()` normalises Arabic-Indic ٠–٩
+  and Persian ۰–۹ digits. `admin.stanzaNumberHint` under the language chips
+  explains the behaviour in ar/en/de/he.
+- Verified end-to-end with headless Edge (temporarily hiding `.env.local` so
+  the legacy PIN gate is active — its default lives in `store/settings.ts`):
+  on `tr0001`, 1→2 swapped the first two stanzas and left 3,4 in place; on
+  `h0401` (refrain after stanza 1) there were 3 number boxes, none on the
+  refrain, and 1→2 produced the order `القرار, 1, 2, 3`. `npm run typecheck` +
+  `npm run lint` clean.
+
 
 
 

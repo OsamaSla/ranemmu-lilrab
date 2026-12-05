@@ -201,6 +201,8 @@ export const he: PartialDictionary = {
   'admin.convertToStanza': 'הפוך לבית',
   'admin.refrain': 'פזמון',
   'admin.stanza': 'בית',
+  'admin.stanzaNumber': 'מספר הבית',
+  'admin.stanzaNumberHint': 'הקלד מספר חדש כדי להעביר בית — שאר הבתים ימוספרו מחדש אוטומטית.',
   'structure.title': 'משקל ספר השירים הרוחניים',
   'structure.subtitle': 'שירים החולקים את אותו משקל',
   'structure.empty': 'אין שירים ממוינים',

@@ -201,6 +201,8 @@ export const en: PartialDictionary = {
   'admin.convertToStanza': 'Make stanza',
   'admin.refrain': 'Refrain',
   'admin.stanza': 'Stanza',
+  'admin.stanzaNumber': 'Stanza number',
+  'admin.stanzaNumberHint': 'Type a new number to move a stanza — the other stanzas renumber automatically.',
   'structure.title': 'Metre of the Spiritual Songs book',
   'structure.subtitle': 'Hymns sharing the same metre',
   'structure.empty': 'No categorised hymns',

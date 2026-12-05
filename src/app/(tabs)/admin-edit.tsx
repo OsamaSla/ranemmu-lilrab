@@ -7,7 +7,7 @@
  * line counts to the bundled record.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -42,6 +42,36 @@ import { HEBREW_FONT_FAMILY } from '../../theme/fonts';
  */
 const REFRAIN_LABEL = 'القرار';
 const refrainWord = (chorus: string) => chorus.trim() || REFRAIN_LABEL;
+
+/**
+ * Strips everything but digits and maps Arabic-Indic (٠–٩) and Persian
+ * (۰–۹) digits to ASCII, so a number typed on an Arabic keyboard still
+ * parses. `number-pad` on a phone can produce either set depending on the
+ * system locale.
+ */
+const digitsOnly = (text: string): string =>
+  text
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[^0-9]/g, '');
+
+/**
+ * Printed number for each block: real stanzas count 1, 2, 3…, while a refrain
+ * is unnumbered (0). Mirrors `renumberLabels`, which produces the same order
+ * as displayed labels.
+ */
+const stanzaOrdinalsOf = (flags: boolean[]): number[] => {
+  const out: number[] = [];
+  let printed = 0;
+  for (const flag of flags) {
+    if (flag) out.push(0);
+    else {
+      printed += 1;
+      out.push(printed);
+    }
+  }
+  return out;
+};
 
 export default function AdminEditScreen() {
   const router = useRouter();
@@ -172,6 +202,15 @@ export default function AdminEditScreen() {
   const [langChoice, setLangChoice] = useState<Partial<
     Record<'ar' | 'en' | 'de' | 'he', boolean>
   > | null>(null);
+  // Half-typed stanza number, kept out of `form` so keystrokes never reorder
+  // the list mid-edit. The move happens on blur or Done.
+  const [stanzaNumberDraft, setStanzaNumberDraft] = useState<{
+    index: number;
+    value: string;
+  } | null>(null);
+  // Guards a submit + blur that both fire for one edit: replaying the move on
+  // an already-reordered list would shift the wrong stanza.
+  const lastStanzaCommit = useRef('');
   // The hymn body is imported on demand; the chunk load bumps the corpus
   // version, so subscribing re-reads getHymn() (and the not-found fallback).
   useCorpusVersion();
@@ -195,6 +234,7 @@ export default function AdminEditScreen() {
     setForm(toForm(id, hymn));
     setSavedOnce(false);
     setDirty(false);
+    setStanzaNumberDraft(null);
   }
 
   if (!canEdit) {
@@ -253,6 +293,18 @@ export default function AdminEditScreen() {
   // slim accent rail and a language badge instead of a heavy frame, so an
   // Arabic line and its translation read as one unit.
   const lineField = { minHeight: 44, textAlignVertical: 'top' } as const;
+  // Compact number box at the top of a stanza card. Narrower than a normal
+  // field so the header row still fits a phone, and always LTR so "12" reads
+  // the same in every UI language.
+  const stanzaNumberField = {
+    width: 52,
+    minHeight: 40,
+    paddingVertical: 0,
+    textAlign: 'center',
+    fontWeight: '700',
+    fontSize: 15,
+    writingDirection: 'ltr',
+  } as const;
   const translationField = {
     minHeight: 40,
     fontSize: 14,
@@ -375,6 +427,43 @@ export default function AdminEditScreen() {
         linesHe: f.linesHe.length ? reorder(f.linesHe) : f.linesHe,
       };
     });
+  };
+
+  // Position of every block among the numbered stanzas (0 for a refrain), and
+  // how many numbered stanzas there are — the range the number box accepts.
+  const stanzaOrdinals = stanzaOrdinalsOf(form.chorusFlags);
+  const stanzaCount = form.chorusFlags.reduce((count, flag) => (flag ? count : count + 1), 0);
+
+  /**
+   * Reorders by printed number: typing 2 on the first stanza puts it where the
+   * stanza printed 2 was, and every stanza renumbers around it. Refrains are
+   * never moved by the number box and keep their words and relative order.
+   */
+  const moveStanzaToNumber = (index: number, targetNumber: number) => {
+    if (form.chorusFlags[index]) return;
+    const numberedPositions = form.chorusFlags
+      .map((flag, position) => (flag ? -1 : position))
+      .filter((position) => position >= 0);
+    const targetIndex = numberedPositions[targetNumber - 1];
+    if (targetIndex === undefined || targetIndex === index) return;
+    moveStanza(index, targetIndex);
+  };
+
+  /**
+   * Applies a typed stanza number. Invalid or unchanged values just revert;
+   * the rendered value always comes from `stanzaOrdinals`, never the draft.
+   */
+  const commitStanzaNumber = (index: number) => {
+    const draft = stanzaNumberDraft;
+    if (!draft || draft.index !== index) return;
+    const key = `${index}:${draft.value}:${stanzaOrdinals[index]}`;
+    if (lastStanzaCommit.current === key) return;
+    lastStanzaCommit.current = key;
+    setStanzaNumberDraft(null);
+    const target = Number.parseInt(draft.value, 10);
+    if (!Number.isInteger(target) || target < 1 || target > stanzaCount) return;
+    if (target === stanzaOrdinals[index]) return;
+    moveStanzaToNumber(index, target);
   };
 
   const toggleRefrain = (index: number) => {
@@ -895,57 +984,74 @@ export default function AdminEditScreen() {
             })}
           </View>
 
+          <AppText variant="caption" color={colors.textMuted} style={{ marginBottom: spacing.sm }}>
+            {t('admin.stanzaNumberHint')}
+          </AppText>
+
         {form.lines.map((_, i) => (
           <Card key={`${i}-${form.labels[i]}`} style={{ marginBottom: spacing.md, padding: spacing.md }}>
             <View style={{ flexDirection: direction.row, alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
-              <AppText variant="body" style={{ fontWeight: '700' }}>
-                ({form.labels[i]})
-              </AppText>
               <View style={{ flexDirection: direction.row, alignItems: 'center', gap: spacing.xs }}>
-                <Pressable
-                  onPress={() => moveStanza(i, i - 1)}
-                  disabled={i === 0}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('admin.moveStanzaUp')}
-                  style={({ pressed }) => ({
-                    padding: spacing.xs,
-                    opacity: i === 0 ? 0.35 : pressed ? 0.6 : 1,
-                  })}>
-                  <MaterialCommunityIcons name={direction.isRTL ? 'chevron-down' : 'chevron-up'} size={20} color={colors.text} />
-                </Pressable>
-                <Pressable
-                  onPress={() => moveStanza(i, i + 1)}
-                  disabled={i === form.lines.length - 1}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('admin.moveStanzaDown')}
-                  style={({ pressed }) => ({
-                    padding: spacing.xs,
-                    opacity: i === form.lines.length - 1 ? 0.35 : pressed ? 0.6 : 1,
-                  })}>
-                  <MaterialCommunityIcons name={direction.isRTL ? 'chevron-up' : 'chevron-down'} size={20} color={colors.text} />
-                </Pressable>
-                <Pressable
-                  onPress={() => toggleRefrain(i)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: form.chorusFlags[i] }}
-                  accessibilityLabel={form.chorusFlags[i] ? t('admin.convertToStanza') : t('admin.convertToRefrain')}
-                  style={({ pressed }) => ({
-                    paddingHorizontal: spacing.sm,
-                    paddingVertical: spacing.xs,
-                    borderRadius: radius.pill,
-                    borderWidth: 1,
-                    borderColor: form.chorusFlags[i] ? colors.primary : colors.border,
-                    backgroundColor: form.chorusFlags[i] ? colors.primary : 'transparent',
-                    opacity: pressed ? 0.75 : 1,
-                  })}>
-                  <AppText
-                    variant="caption"
-                    color={form.chorusFlags[i] ? colors.onPrimary : colors.text}
-                    style={{ fontWeight: '700' }}>
-                    {form.chorusFlags[i] ? t('admin.refrain') : t('admin.stanza')}
+                {form.chorusFlags[i] ? (
+                  <AppText variant="body" style={{ fontWeight: '700' }}>
+                    ({form.labels[i]})
                   </AppText>
-                </Pressable>
+                ) : (
+                  <>
+                    {/* Type a new number to move this stanza: 1 ⇒ 2 swaps the
+                        first two, and the rest renumber. Committed on blur or
+                        Done, never mid-keystroke. */}
+                    <TextInput
+                      value={
+                        stanzaNumberDraft?.index === i
+                          ? stanzaNumberDraft.value
+                          : String(stanzaOrdinals[i])
+                      }
+                      onChangeText={(value) => {
+                        lastStanzaCommit.current = '';
+                        setStanzaNumberDraft({ index: i, value: digitsOnly(value).slice(0, 3) });
+                      }}
+                      onFocus={() => {
+                        lastStanzaCommit.current = '';
+                        setStanzaNumberDraft({ index: i, value: String(stanzaOrdinals[i]) });
+                      }}
+                      onBlur={() => commitStanzaNumber(i)}
+                      onSubmitEditing={() => commitStanzaNumber(i)}
+                      keyboardType="number-pad"
+                      inputMode="numeric"
+                      returnKeyType="done"
+                      selectTextOnFocus
+                      maxLength={3}
+                      accessibilityLabel={`${t('admin.stanzaNumber')} ${stanzaOrdinals[i]}`}
+                      style={[fieldStyle, stanzaNumberField]}
+                    />
+                    <AppText variant="caption" color={colors.textMuted} style={{ opacity: 0.75 }}>
+                      / {stanzaCount}
+                    </AppText>
+                  </>
+                )}
               </View>
+              <Pressable
+                onPress={() => toggleRefrain(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: form.chorusFlags[i] }}
+                accessibilityLabel={form.chorusFlags[i] ? t('admin.convertToStanza') : t('admin.convertToRefrain')}
+                style={({ pressed }) => ({
+                  paddingHorizontal: spacing.sm,
+                  paddingVertical: spacing.xs,
+                  borderRadius: radius.pill,
+                  borderWidth: 1,
+                  borderColor: form.chorusFlags[i] ? colors.primary : colors.border,
+                  backgroundColor: form.chorusFlags[i] ? colors.primary : 'transparent',
+                  opacity: pressed ? 0.75 : 1,
+                })}>
+                <AppText
+                  variant="caption"
+                  color={form.chorusFlags[i] ? colors.onPrimary : colors.text}
+                  style={{ fontWeight: '700' }}>
+                  {form.chorusFlags[i] ? t('admin.refrain') : t('admin.stanza')}
+                </AppText>
+              </Pressable>
             </View>
             {/* One row per verse line: Arabic on top, its translations right
                 under it — the same pairing the reader shows. */}
