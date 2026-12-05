@@ -13,7 +13,7 @@ import { AppText } from '../AppText';
 import { useT } from '../../hooks/useT';
 import { useTheme } from '../../hooks/useTheme';
 import type { HymnSummary } from '../../data/types';
-import { palette } from '../../theme/tokens';
+import { palette, spacing } from '../../theme/tokens';
 import { ReaderIconButton } from './ReaderIconButton';
 import type { ReaderLang } from './readerText';
 
@@ -39,6 +39,8 @@ interface ReaderToolbarProps {
   onToggleFavorite: () => void;
   onSearch: () => void;
   onOverflow: () => void;
+  /** Editors only: opens the hymn in the admin editor. */
+  onEdit?: () => void;
 }
 
 export function ReaderToolbar({
@@ -55,6 +57,7 @@ export function ReaderToolbar({
   onToggleFavorite,
   onSearch,
   onOverflow,
+  onEdit,
 }: ReaderToolbarProps) {
   const { t, direction } = useT();
   const { colors } = useTheme();
@@ -137,8 +140,17 @@ export function ReaderToolbar({
 
   return (
     <>
-      {/* Centred on its own line; language selection now lives in the rail. */}
-      <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      {/* Centred on its own line; language selection now lives in the rail.
+          Editors get a pencil right beside the hymn number: the whole-hymn
+          editor used to hide in the overflow menu, which made it hard to find
+          while reading. The gap keeps the button from touching the title. */}
+      <View
+        style={{
+          flexDirection: direction.row,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing.sm,
+        }}>
         <AppText
           variant="heading"
           numberOfLines={1}
@@ -146,6 +158,15 @@ export function ReaderToolbar({
           style={{ fontWeight: '700', textAlign: 'center', flexShrink: 1 }}>
           {t('common.hymnNumber')} {number}
         </AppText>
+        {onEdit ? (
+          <ReaderIconButton
+            name="pencil-outline"
+            label={t('admin.editHymn')}
+            onPress={onEdit}
+            dark={dark}
+            box={30}
+          />
+        ) : null}
       </View>
       <View
         style={{ flexDirection: direction.row, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>

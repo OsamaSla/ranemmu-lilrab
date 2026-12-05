@@ -226,7 +226,8 @@ export function ReaderSettingsModal({ visible, onClose, hymn }: ReaderSettingsMo
 
           {/* The quick fix has no visible button by design (holding a line is
               the gesture), so the sheet is where an editor learns it. Editing
-              the whole hymn lives in the reader's 3-dots menu. */}
+              the whole hymn lives in the pencil button beside the hymn number
+              in the reader header. */}
           {hymn && canEdit ? (
             <AppText
               variant="caption"

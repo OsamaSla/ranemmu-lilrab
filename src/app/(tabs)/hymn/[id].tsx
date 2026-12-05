@@ -4,8 +4,9 @@
  * The hymn text owns the screen: frequent tools (search, favourite,
  * fullscreen, previous/next and language chips) live in one slim compact
  * icon row in the header — search sits outside the 3-dots menu for one-tap
- * reach. Less frequent actions (info, text settings, share, add to setlist
- * and, for editors, "edit hymn") live in the overflow menu. The bottom tab
+ * reach. Less frequent actions (info, text settings, share, add to setlist)
+ * live in the overflow menu. Editors get a pencil button right beside the
+ * hymn number in the header, opening the whole-hymn editor. The bottom tab
  * bar never hides and no tall sheet covers the text. Home is intentionally
  * absent here — the tab bar already provides it. Font size lives inside the
  * text-settings sheet.
@@ -613,6 +614,11 @@ export default function ReaderScreen() {
     onToggleFavorite: () => toggleFavorite(hymn.id),
     onSearch: () => setSearchOpen(true),
     onOverflow: () => setOverflowOpen(true),
+    // Editors only: the pencil beside the hymn number replaces the old
+    // overflow-menu entry, so the edit entry point is visible while reading.
+    onEdit: canEdit
+      ? () => router.push({ pathname: '/admin-edit', params: { id: hymn.id } })
+      : undefined,
   };
 
   const menuItems: ReaderMenuItem[] = [
@@ -623,12 +629,6 @@ export default function ReaderScreen() {
         setOverflowOpen(false);
         setCategoryPickerOpen(true);
       } },
-    ...(canEdit
-      ? [{ icon: 'pencil-outline' as const, label: t('admin.editHymn'), onPress: () => {
-          setOverflowOpen(false);
-          router.push({ pathname: '/admin-edit', params: { id: hymn.id } });
-        } }]
-      : []),
   ];
 
   // The picker resolves the category first; adding is a second, explicit tap
