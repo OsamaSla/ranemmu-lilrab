@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-12-05, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas by typing a new number. Typecheck + ESLint clean.
+Last verified: 2026-12-05, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas and the refrain by typing a new number. Typecheck + ESLint clean.
 
 ## 1. What this is
 
@@ -2041,19 +2041,21 @@ Follow-up refinements to the carousel (same file):
 - `admin-edit.tsx`: the per-stanza up/down arrows were replaced by an editable
   printed stanza number. Typing 2 on stanza 1 moves it to position 2 and
   renumbers the rest (`moveStanzaToNumber` → `moveStanza`, insert/remove
-  semantics — not a swap). In a refrain hymn the refrain card shows only the
-  printed word and has **no** number box: `stanzaOrdinalsOf()` counts real
-  stanzas only, the same rule as `renumberLabels`. The move is committed on
-  blur or Done, never per keystroke; `lastStanzaCommit` stops a submit+blur
-  pair from replaying the move. `digitsOnly()` normalises Arabic-Indic ٠–٩
-  and Persian ۰–۹ digits. `admin.stanzaNumberHint` under the language chips
-  explains the behaviour in ar/en/de/he.
+  semantics — not a swap). A refrain has its own box showing its **place among
+  all blocks** (1…N, from `index + 1`), so the refrain can be moved too
+  (`commitRefrainPlace`); moving it never changes the printed stanza numbers
+  (`stanzaOrdinalsOf()` counts only real stanzas, the same rule as
+  `renumberLabels`). The move is committed on blur or Done, never per
+  keystroke; `lastStanzaCommit` stops a submit+blur pair from replaying the
+  move. `digitsOnly()` normalises Arabic-Indic ٠–٩ and Persian ۰–۹ digits.
+  `admin.stanzaNumberHint` under the language chips explains both boxes in
+  ar/en/de/he.
 - Verified end-to-end with headless Edge (temporarily hiding `.env.local` so
   the legacy PIN gate is active — its default lives in `store/settings.ts`):
   on `tr0001`, 1→2 swapped the first two stanzas and left 3,4 in place; on
-  `h0401` (refrain after stanza 1) there were 3 number boxes, none on the
-  refrain, and 1→2 produced the order `القرار, 1, 2, 3`. `npm run typecheck` +
-  `npm run lint` clean.
+  `h0401` (refrain after stanza 1) the refrain box read `2 / 4`, typing 4 put
+  the refrain last, typing 1 put it first, and the stanza numbers stayed 1–3.
+  `npm run typecheck` + `npm run lint` clean.
 
 
 

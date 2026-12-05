@@ -202,8 +202,9 @@ export default function AdminEditScreen() {
   const [langChoice, setLangChoice] = useState<Partial<
     Record<'ar' | 'en' | 'de' | 'he', boolean>
   > | null>(null);
-  // Half-typed stanza number, kept out of `form` so keystrokes never reorder
-  // the list mid-edit. The move happens on blur or Done.
+  // Half-typed stanza number or refrain place, kept out of `form` so
+  // keystrokes never reorder the list mid-edit. The move happens on blur or
+  // Done.
   const [stanzaNumberDraft, setStanzaNumberDraft] = useState<{
     index: number;
     value: string;
@@ -456,7 +457,7 @@ export default function AdminEditScreen() {
   const commitStanzaNumber = (index: number) => {
     const draft = stanzaNumberDraft;
     if (!draft || draft.index !== index) return;
-    const key = `${index}:${draft.value}:${stanzaOrdinals[index]}`;
+    const key = `stanza:${index}:${draft.value}:${stanzaOrdinals[index]}`;
     if (lastStanzaCommit.current === key) return;
     lastStanzaCommit.current = key;
     setStanzaNumberDraft(null);
@@ -464,6 +465,64 @@ export default function AdminEditScreen() {
     if (!Number.isInteger(target) || target < 1 || target > stanzaCount) return;
     if (target === stanzaOrdinals[index]) return;
     moveStanzaToNumber(index, target);
+  };
+
+  /**
+   * Moves a refrain to a place among *all* blocks (1 = before the first
+   * stanza, N = after the last). Printed stanza numbers are unaffected; only
+   * the refrain's position changes.
+   */
+  const commitRefrainPlace = (index: number) => {
+    const draft = stanzaNumberDraft;
+    if (!draft || draft.index !== index || !form.chorusFlags[index]) return;
+    const key = `refrain:${index}:${draft.value}:${index + 1}`;
+    if (lastStanzaCommit.current === key) return;
+    lastStanzaCommit.current = key;
+    setStanzaNumberDraft(null);
+    const target = Number.parseInt(draft.value, 10);
+    if (!Number.isInteger(target) || target < 1 || target > form.lines.length) return;
+    if (target === index + 1) return;
+    moveStanza(index, target - 1);
+  };
+
+  /**
+   * Number box shared by both card kinds: a stanza shows its printed number
+   * (1..stanzaCount), a refrain shows its place among all blocks (1..N).
+   * Nothing reorders until blur or Done; the draft only changes the text.
+   */
+  const numberBox = (index: number, mode: 'stanza' | 'refrain') => {
+    const isRefrain = mode === 'refrain';
+    const current = isRefrain ? index + 1 : stanzaOrdinals[index];
+    const max = isRefrain ? form.lines.length : stanzaCount;
+    const commit = () => (isRefrain ? commitRefrainPlace(index) : commitStanzaNumber(index));
+
+    return (
+      <>
+        <TextInput
+          value={stanzaNumberDraft?.index === index ? stanzaNumberDraft.value : String(current)}
+          onChangeText={(value) => {
+            lastStanzaCommit.current = '';
+            setStanzaNumberDraft({ index, value: digitsOnly(value).slice(0, 3) });
+          }}
+          onFocus={() => {
+            lastStanzaCommit.current = '';
+            setStanzaNumberDraft({ index, value: String(current) });
+          }}
+          onBlur={commit}
+          onSubmitEditing={commit}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          returnKeyType="done"
+          selectTextOnFocus
+          maxLength={3}
+          accessibilityLabel={`${isRefrain ? t('admin.refrainPlace') : t('admin.stanzaNumber')} ${current} / ${max}`}
+          style={[fieldStyle, stanzaNumberField]}
+        />
+        <AppText variant="caption" color={colors.textMuted} style={{ opacity: 0.75 }}>
+          / {max}
+        </AppText>
+      </>
+    );
   };
 
   const toggleRefrain = (index: number) => {
@@ -996,40 +1055,10 @@ export default function AdminEditScreen() {
                   <AppText variant="body" style={{ fontWeight: '700' }}>
                     ({form.labels[i]})
                   </AppText>
-                ) : (
-                  <>
-                    {/* Type a new number to move this stanza: 1 ⇒ 2 swaps the
-                        first two, and the rest renumber. Committed on blur or
-                        Done, never mid-keystroke. */}
-                    <TextInput
-                      value={
-                        stanzaNumberDraft?.index === i
-                          ? stanzaNumberDraft.value
-                          : String(stanzaOrdinals[i])
-                      }
-                      onChangeText={(value) => {
-                        lastStanzaCommit.current = '';
-                        setStanzaNumberDraft({ index: i, value: digitsOnly(value).slice(0, 3) });
-                      }}
-                      onFocus={() => {
-                        lastStanzaCommit.current = '';
-                        setStanzaNumberDraft({ index: i, value: String(stanzaOrdinals[i]) });
-                      }}
-                      onBlur={() => commitStanzaNumber(i)}
-                      onSubmitEditing={() => commitStanzaNumber(i)}
-                      keyboardType="number-pad"
-                      inputMode="numeric"
-                      returnKeyType="done"
-                      selectTextOnFocus
-                      maxLength={3}
-                      accessibilityLabel={`${t('admin.stanzaNumber')} ${stanzaOrdinals[i]}`}
-                      style={[fieldStyle, stanzaNumberField]}
-                    />
-                    <AppText variant="caption" color={colors.textMuted} style={{ opacity: 0.75 }}>
-                      / {stanzaCount}
-                    </AppText>
-                  </>
-                )}
+                ) : null}
+                {/* Stanza: its printed number. Refrain: its place among all
+                    blocks (1…N), so the refrain can be moved as well. */}
+                {numberBox(i, form.chorusFlags[i] ? 'refrain' : 'stanza')}
               </View>
               <Pressable
                 onPress={() => toggleRefrain(i)}
