@@ -13,7 +13,7 @@
       "publicPath": "/ranemmu-lilrab/"
     },
     "router": {
-      "origin": "https://OsamaSla.github.io/ranemmu-lilrab"
+      "origin": "https://ranemmu-lilrab.web.app"
     },
     "splash": {
       "image": "./assets/images/splash-icon.png",

@@ -37,7 +37,7 @@ const STAMP = process.env.STAMP ?? '2026-10-15T00:00:00.000Z';
 const DRY_RUN = process.argv.includes('--dry-run');
 const BATCH_SIZE = 400;
 
-const ID_PREFIX = { main: 'h', taranim: 'tr' };
+const ID_PREFIX = { main: 'h', taranim: 'tr', book3: 'b3' };
 const idFor = (book, number) =>
   `${ID_PREFIX[book] ?? String(book).slice(0, 2)}${String(number).padStart(4, '0')}`;
 
@@ -89,9 +89,9 @@ async function main() {
       process.exit(1);
     }
     seen.add(id);
-    // Everything imported starts life as an AI draft; proofreaders flip
-    // individual hymns to VERIFIED in the Admin panel after review.
-    docs.push({ id, data: { ...h, book, id, translationStatus: 'AI_DRAFT', updatedAt: STAMP } });
+    // Preserve existing translationStatus if present, otherwise default to AI_DRAFT.
+    // Proofreaders flip individual hymns to VERIFIED in the Admin panel after review.
+    docs.push({ id, data: { ...h, book, id, translationStatus: h.translationStatus ?? 'AI_DRAFT', updatedAt: STAMP } });
   }
   docs.sort((a, b) => (a.id < b.id ? -1 : 1));
 

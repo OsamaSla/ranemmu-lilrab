@@ -12,6 +12,7 @@
     "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.4",
     "expo-image": "~57.0.5",
+    "expo-keep-awake": "~57.0.2",
     "expo-linking": "~57.0.12",
     "expo-localization": "~57.0.2",
     "expo-router": "~57.0.25",
@@ -31,20 +32,20 @@
     "react-native-screens": "~4.26.0",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.1",
-    "zustand": "^5.0.15",
-    "expo-keep-awake": "~57.0.2"
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "~19.2.2",
     "@types/react-native": "^0.72.8",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.2",
     "exceljs": "^4.4.0",
-    "expo-cli": "^6.3.12",
     "gh-pages": "^6.3.0",
     "playwright-core": "^1.63.0",
     "sharp": "^0.35.5",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start --port 8081",
@@ -90,7 +91,7 @@
     "tutorial:youtube": "python scripts/tutorial/upload_youtube.py",
     "predeploy": "npm run build:web",
     "deploy": "gh-pages --nojekyll -d dist",
-    "build:web": "npm run typecheck && npm run lint && npm run check:hymns && npm run hebrew:check && npm run scripture:check && npm run build:corpus && git diff --exit-code -- assets/hymns src/data/generated-chunks.ts && npx expo export -p web && node -e \"require('fs').rmSync('dist/(tabs)',{recursive:true,force:true})\" && node scripts/pages-fallback.mjs && node scripts/pwa-head.mjs && node scripts/canonical.mjs && node scripts/copy-pwa-assets.mjs"
+    "build:web": "npm run typecheck && npm run lint && npm run check:hymns && npm run hebrew:check && npm run scripture:check && npm run build:corpus && git diff --exit-code -- assets/hymns src/data/generated-chunks.ts && node node_modules/expo/bin/cli export -p web && node -e \"require('fs').rmSync('dist/(tabs)',{recursive:true,force:true})\" && node scripts/pages-fallback.mjs && node scripts/pwa-head.mjs && node scripts/canonical.mjs && node scripts/copy-pwa-assets.mjs"
   },
   "private": true
 }

@@ -11,7 +11,7 @@ const DIST = join(ROOT, 'dist');
 const ASSETS = join(ROOT, 'assets', 'images');
 
 // Copy manifest.json
-const manifestSrc = join(ASSETS.replace('images', ''), 'public', 'manifest.json');
+const manifestSrc = join(ROOT, 'public', 'manifest.json');
 const manifestDest = join(DIST, 'manifest.json');
 
 try {
@@ -22,19 +22,23 @@ try {
   console.log('⚠️  Warning: Could not find public/manifest.json - will be created on next deploy');
 }
 
-// Copy icons
+// Copy icons to dist/icons/ (manifest expects icons/icon-*.png)
 const icons = [
   ['icon-192.png', 'assets/images/icon-192.png'],
   ['icon-512.png', 'assets/images/icon-512.png']
 ];
 
+// Ensure icons directory exists
+const iconsDestDir = join(DIST, 'icons');
+mkdirSync(iconsDestDir, { recursive: true });
+
 for (const [name, srcPath] of icons) {
   const srcFile = join(ROOT, srcPath);
-  const destFile = join(DIST, name);
+  const destFile = join(DIST, 'icons', name);
   
   try {
     copyFileSync(srcFile, destFile);
-    console.log(`✅ Copied ${name}`);
+    console.log(`✅ Copied ${name} to icons/`);
   } catch (err) {
     console.warn(`⚠️  Missing icon: ${name} - skip`);
   }

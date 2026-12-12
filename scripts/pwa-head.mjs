@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const BASE = '/ranemmu-lilrab';
+const BASE = process.env.DEPLOY === '1' ? '/ranemmu-lilrab' : '';
 
 const TAGS = [
   '<!--pwa-head-->',
