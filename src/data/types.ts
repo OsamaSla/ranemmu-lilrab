@@ -33,6 +33,23 @@ export const BOOKS: BookMeta[] = [
   { id: 'book3', idPrefix: 'b3' },
 ];
 
+/**
+ * Returns the hymn ID for a given book and number, e.g. h1234, tr5678, b39012.
+ * Used in admin screens and setlist URL parsing.
+ */
+export function hymnIdFor(book: BookId, number: number): string {
+  const bookMeta = BOOKS.find((b) => b.id === book);
+  return `${bookMeta?.idPrefix ?? String(book).slice(0, 2)}${String(number).padStart(4, '0')}`;
+}
+
+/** Returns the book a hymn ID belongs to based on its prefix. */
+export function bookFromId(id: string): BookId {
+  if (id.startsWith('h')) return 'main';
+  if (id.startsWith('tr')) return 'taranim';
+  if (id.startsWith('b3')) return 'book3';
+  return 'main';
+}
+
 /** Lightweight record used by the library list, recents, favorites and structure screens. */
 export interface HymnSummary {
   id: string;

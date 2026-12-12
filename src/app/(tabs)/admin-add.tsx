@@ -15,8 +15,10 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { TextButton } from '../../components/TextButton';
 import { TopicPicker } from '../../components/TopicPicker';
+import { hymnIdFor } from '../../data/types';
 import { getSummaries } from '../../data/loader';
 import { syncHymnToCloud } from '../../data/liveSync';
+import { getFirebaseAuth, isFirebaseConfigured } from '../../data/firebase';
 import { isValidMediaUrl } from '../../data/media';
 import type { TopicId } from '../../data/topics';
 import { useCanEdit } from '../../hooks/useCanEdit';
@@ -55,10 +57,10 @@ export default function AdminAddScreen() {
   const canEdit = useCanEdit();
 
   const setOverride = useOverrides((s) => s.setOverride);
+  const book = useSettings((s) => s.book);
   // Re-reads the list when cloud hymns stream in (number-taken check below).
   useCorpusVersion();
-  const book = useSettings((s) => s.book);
-  const summaries = getSummaries();
+  const summaries = getSummaries(book); // Filter by current book only
 
   const toForm = (number: number): HymnForm => ({
     number,
@@ -70,7 +72,7 @@ export default function AdminAddScreen() {
     mediaUrl: '',
     primaryTopic: '',
     topics: [],
-    lines: [[]],
+    lines: [['']], // Start with one blank line in stanza 0
   });
   const [form, setForm] = useState<HymnForm>(() => toForm(findNextAvailableNumber(summaries)));
   const [msg, setMsg] = useState('');
@@ -105,22 +107,24 @@ export default function AdminAddScreen() {
   };
 
   const save = () => {
-    if (!form.number || form.number < 1 || !form.title.trim()) {
+    // Validate title and first line
+    if (!form.title.trim()) {
       setMsg(t('admin.errBlank'));
       return;
     }
-    if (form.number < 1) {
-      setMsg(t('admin.errNumber'));
+    if (!form.lines[0]?.[0]?.trim()) {
+      setMsg(t('admin.errBlank'));
       return;
     }
-    if (form.lines.length !== 1 || form.lines.some((ls) => ls.length !== 1)) {
-      setMsg(t('admin.errCount'));
-      return;
-    }
-    if (summaries.find((s) => s.number === form.number)) {
+
+    // Check for duplicate number within the same book (not across all books)
+    const duplicatesInBook = summaries.some((s) => s.number === form.number);
+    if (duplicatesInBook) {
       setMsg(t('admin.errExists'));
       return;
     }
+
+    const hymnId = hymnIdFor(book, form.number);
     const mediaTrimmed = form.mediaUrl.trim();
     if (mediaTrimmed && !isValidMediaUrl(mediaTrimmed)) {
       setMsg(t('admin.errUrl'));
@@ -138,14 +142,25 @@ export default function AdminAddScreen() {
       ...(form.primaryTopic ? { primaryTopic: form.primaryTopic } : {}),
       topics: form.topics.filter((x) => x !== form.primaryTopic),
       verses: [{
-        label: String(form.number),
+        label: '1', // Stanza 0 is always label '1'
         lines: [form.lines[0][0].trim()],
         chorus: false,
       }],
     };
-    setOverride(String(form.number), patch);
-    void syncHymnToCloud(String(form.number), patch);
-    setMsg(t('admin.saved'));
+    setOverride(hymnId, patch);
+
+    // Await and report sync status so user sees if upload succeeded
+    syncHymnToCloud(hymnId, patch).then((synced) => {
+      if (!isFirebaseConfigured) {
+        setMsg(t('admin.saved'));
+        return;
+      }
+      setMsg(
+        synced
+          ? `${t('admin.saved')} — ${t('admin.uploaded')}`
+          : t(getFirebaseAuth()?.currentUser ? 'admin.syncFailed' : 'admin.syncNoAuth'),
+      );
+    });
   };
 
   if (!canEdit) {

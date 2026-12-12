@@ -91,7 +91,7 @@ export async function submitFeedback(data: {
       kind,
       rating: kind === 'message' ? 0 : data.rating,
       category: kind === 'message' ? 'message' : data.category,
-      comment: data.comment.slice(0, 500),
+      comment: data.comment.slice(0, 1000),
       replyEmail: kind === 'message' ? (data.replyEmail ?? '').trim().slice(0, 254) : '',
       status: 'pending',
       adminNotes: '',

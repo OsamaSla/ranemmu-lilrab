@@ -32,7 +32,8 @@ export function AppText({
   const { colors, type, fontFamily, fontFamilyBold, lineRatio } = useTheme();
   const { direction } = useT();
 
-  const weight: TextStyle['fontWeight'] = variant === 'display' || variant === 'title' ? '700' : '400';
+  const styleFontWeight = (style as TextStyle | undefined)?.fontWeight;
+  const weight: TextStyle['fontWeight'] = styleFontWeight !== undefined ? styleFontWeight : (variant === 'display' || variant === 'title' ? '700' : '400');
 
   const composed: TextStyle = {
     fontSize: type[variant],

@@ -34,10 +34,10 @@ interface ReaderSearchOverlayProps {
   currentBook: BookId;
 }
 
-/** Convert Arabic-Indic digits so a printed number can be typed on any keyboard. */
+/** Convert Arabic-Indic and Persian digits so a printed number can be typed on any keyboard. */
 function westernDigits(text: string): string {
   return text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) =>
-    String.fromCharCode(ch.charCodeAt(0) - 0x0660 + 48),
+    String.fromCharCode(ch.charCodeAt(0) - (ch <= '\u0669' ? 0x0660 : 0x06F0) + 48),
   );
 }
 

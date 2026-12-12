@@ -556,10 +556,10 @@ export default function LibraryScreen() {
           <TextInput
             value={query}
             onChangeText={(text) => {
-              // Auto-convert Arabic-Indic digits (٠-٩) to Western (0-9) so number search works seamlessly
-              const converted = text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) => {
-                return String.fromCharCode(ch.charCodeAt(0) - 0x0660 + 48);
-              });
+              // Auto-convert Arabic-Indic (٠–٩) and Persian (۰–۹) to Western (0-9) so number search works seamlessly
+              const converted = text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) =>
+                String.fromCharCode(ch.charCodeAt(0) - (ch <= '\u0669' ? 0x0660 : 0x06F0) + 48)
+              );
               setQuery(converted);
               scrollIndexRef.current = 0;
             }}

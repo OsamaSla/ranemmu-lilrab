@@ -38,6 +38,7 @@ function readDeletedIds(data: unknown): string[] | null {
 }
 
 let started = false;
+let cancelled = false;
 
 /**
  * How far back the query reaches before the stored marker. The marker used to
@@ -74,6 +75,7 @@ export function startLiveSync(): () => void {
   const db = getFirebaseDb();
   if (!db) return () => {};
   started = true;
+  cancelled = false;
 
   let stop = () => {};
   void (async () => {
@@ -123,6 +125,7 @@ export function startLiveSync(): () => void {
         onSnapshot(
           q,
           (live) => {
+            if (cancelled) return;
             if (live.empty) return;
             let newest = '';
             const stamps: Record<string, string> = {};
@@ -148,6 +151,7 @@ export function startLiveSync(): () => void {
         onSnapshot(
           metaRef,
           (metaSnap) => {
+            if (cancelled) return;
             if (!metaSnap.exists()) return;
             const ids = readDeletedIds(metaSnap.data());
             if (ids && ids.length > 0) {
@@ -158,7 +162,12 @@ export function startLiveSync(): () => void {
           () => {},
         ),
       );
-      stop = () => stops.forEach((fn) => fn());
+      stop = () => {
+        cancelled = true;
+        started = false;
+        stops.forEach((fn) => fn());
+        started = false; // Double-ensure
+      };
     } catch {
       // Same: offline-first, never crash the app over cloud state.
     }
@@ -174,7 +183,12 @@ export function startLiveSync(): () => void {
  */
 export async function syncHymnToCloud(id: string, patch: Partial<Hymn>): Promise<boolean> {
   try {
-    return await publishHymn(id, patch);
+    const success = await publishHymn(id, patch);
+    if (success) {
+      // Mark the hymn as uploaded so later flushPendingUploads doesn't re-upload it
+      useOverrides.getState().markUploaded(id);
+    }
+    return success;
   } catch {
     return false;
   }

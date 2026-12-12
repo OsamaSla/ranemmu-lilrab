@@ -639,10 +639,20 @@ export default function AdminEditScreen() {
 
   /** Equality that ignores the empty-string-vs-missing difference. */
   const sameText = (before: string | undefined, after: string) => (before ?? '').trim() === after;
-  /** Equality that treats a missing chorus flag like `false`. */
-  const sameVerses = (before: NonNullable<typeof hymn>['verses'] | undefined, after: { label?: string; lines: string[]; chorus?: boolean }[]) =>
-    JSON.stringify((before ?? []).map((v) => [v.label, v.lines, Boolean(v.chorus)])) ===
-    JSON.stringify(after.map((v) => [v.label, v.lines, Boolean(v.chorus)]));
+  /** Equality that treats a missing chorus flag like `false`. Normalises chorus labels via refrainWord. */
+  const sameVerses = (
+    before: NonNullable<typeof hymn>['verses'] | undefined,
+    after: { label?: string; lines: string[]; chorus?: boolean }[],
+    chorusText: string,
+  ) => {
+    const normalisedBefore = (before ?? []).map((v) =>
+      v.chorus ? [refrainWord(chorusText), v.lines, true] : [v.label, v.lines, Boolean(v.chorus)],
+    );
+    const normalisedAfter = after.map((v) =>
+      v.chorus ? [refrainWord(chorusText), v.lines, true] : [v.label, v.lines, Boolean(v.chorus)],
+    );
+    return JSON.stringify(normalisedBefore) === JSON.stringify(normalisedAfter);
+  };
 
   const save = () => {
     if (!hymn) return;
@@ -758,7 +768,7 @@ export default function AdminEditScreen() {
       lines: ls.map((l) => l.trim()),
       chorus: form.chorusFlags[i] ? true : undefined,
     }));
-    if (!sameVerses(hymn.verses, verses)) {
+    if (!sameVerses(hymn.verses, verses, hymn.chorus ?? '')) {
       patch.verses = verses;
     }
     if (hasEn) {
@@ -774,7 +784,7 @@ export default function AdminEditScreen() {
           lines: ls.map((l) => l.trim()),
           chorus: form.chorusFlags[i] ? true : undefined,
         }));
-        if (!sameVerses(hymn.verses_en, versesEn)) {
+        if (!sameVerses(hymn.verses_en, versesEn, hymn.chorus_en ?? '')) {
           patch.verses_en = versesEn;
         }
       }
@@ -788,7 +798,7 @@ export default function AdminEditScreen() {
           lines: ls.map((l) => l.trim()),
           chorus: form.chorusFlags[i] ? true : undefined,
         }));
-        if (!sameVerses(hymn.verses_de, versesDe)) {
+        if (!sameVerses(hymn.verses_de, versesDe, hymn.chorus_de ?? '')) {
           patch.verses_de = versesDe;
         }
       }
@@ -802,7 +812,7 @@ export default function AdminEditScreen() {
           lines: ls.map((l) => l.trim()),
           chorus: form.chorusFlags[i] ? true : undefined,
         }));
-        if (!sameVerses(hymn.verses_he, versesHe)) {
+        if (!sameVerses(hymn.verses_he, versesHe, hymn.chorus_he ?? '')) {
           patch.verses_he = versesHe;
         }
       }

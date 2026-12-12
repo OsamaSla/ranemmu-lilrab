@@ -48,6 +48,7 @@ import { TranslationNotice } from '../../../components/reader/TranslationNotice'
 import { VerseBlock } from '../../../components/reader/VerseBlock';
 import type { ReaderLang } from '../../../components/reader/readerText';
 import { ensureHymn, getHymn, getLinks, getNeighbours, getSummaries, isHymnPending } from '../../../data/loader';
+import { bookFromId } from '../../../data/types';
 import { formatScriptureLine } from '../../../data/scriptures';
 import { encodeSetIds, parseSetIds, setNeighbours } from '../../../data/setlist';
 import { findSimilar } from '../../../data/search';
@@ -179,15 +180,17 @@ export default function ReaderScreen() {
   );
 
   const similar = useMemo(
-    () =>
-      hymn
+    () => {
+      void corpusVersion; // forces recompute when corpus changes
+      return hymn
         ? findSimilar(
             hymn,
-            getSummaries().filter((h) => (h.book ?? 'main') === (hymn.book ?? 'main')),
+            getSummaries(bookFromId(id)).filter((h) => (h.book ?? 'main') === (hymn.book ?? 'main')),
             5,
           )
-        : [],
-    [hymn],
+        : [];
+    },
+    [hymn, id, corpusVersion],
   );
   // The same hymn as printed by another book (61 hymns appear in two books or
   // more). Its siblings are a link, not a similarity: the text is identical, so
