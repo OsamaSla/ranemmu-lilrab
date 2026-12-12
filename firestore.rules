@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Arabic Assembly Hymns — Firestore security rules.
+//
+// Principle: least privilege.
+// - Reads: authenticated users only (prevents anonymous scraping of the
+//          1824-document corpus; the web bundle already ships the corpus
+//          for offline, but reads here are for sync).
+// - Writes: admin custom claim only (set via Admin SDK / firebase-tools:
+//          `firebase auth:set-custom-claims <UID> '{"admin": true}'`).
+// - Feedback: anyone authenticated can create; admin can moderate.
+//
+// Deploy:
+//   npx firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+             && request.auth.token.admin == true;
+    }
+
+    // ─────────────────────────────────────────────
+    // Hymns collection (1824 documents)
+    // ─────────────────────────────────────────────
+    match /hymns/{hymnId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ─────────────────────────────────────────────
+    // Feedback collection
+    // ─────────────────────────────────────────────
+    match /feedback/{feedbackId} {
+      // Authenticated users can submit feedback (rating or message).
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'kind', 'rating', 'category', 'comment', 'replyEmail',
+             'status', 'adminNotes', 'createdAt'
+           ])
+        && request.resource.data.kind in ['rating', 'message']
+        && request.resource.data.status == 'pending'
+        && (request.resource.data.comment is string
+            && request.resource.data.comment.size() <= 1000);
+
+      // Admin can read, update (mark read/resolved, add reply), delete.
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ─────────────────────────────────────────────
+    // Meta collection (tombstones + sync watermark)
+    // ─────────────────────────────────────────────
+    match /meta/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ─────────────────────────────────────────────
+    // Deny everything else
+    // ─────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
