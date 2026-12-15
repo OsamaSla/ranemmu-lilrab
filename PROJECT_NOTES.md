@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-12-05, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas and the refrain by typing a new number. Typecheck + ESLint clean.
+Last verified: 2026-12-15, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas and the refrain by typing a new number. Typecheck + ESLint clean.
 
 ## 1. What this is
 
@@ -214,6 +214,16 @@ unchanged (`setBook(id)` then `router.push('/library')`).
   the previous hymn's dot until the first scroll event recomputed it.
 
 ## 8. Verified gotchas
+
+- **`translate` icon is the CJK character 文 (2026-12-15).** MaterialCommunityIcons'
+  `translate` glyph (U+F05CA) *is* the Chinese character 文, so the language pill
+  in the home hero rendered «AR 文» and looked like stray Chinese text. The pill
+  (`src/components/LanguagePicker.tsx`) and the onboarding welcome card 2
+  (`src/components/onboarding/OnboardingFlow.tsx`) now use `earth` (U+F01E7, a
+  globe). Verified in the dev server (`node node_modules/expo/bin/cli start
+  --port 8081`): the pill's innerText is `󰇧|AR` instead of `AR|文`. Avoid every
+  MCI `translate*` glyph, and check `glyphmaps/MaterialCommunityIcons.json`
+  before choosing an "alphabet-ish" icon.
 
 - **Env prefix is `EXPO_PUBLIC_`, not `VITE_` (2026-11-19).** Gemini's Web3Forms
   advice named `VITE_WEB3FORMS_ACCESS_KEY`, but Expo/Metro only inlines

@@ -292,9 +292,11 @@ function WelcomeStep({
   direction: ReturnType<typeof useT>['direction'];
   fontFamilyBold: string;
 }) {
-  const features: { icon: 'music-note' | 'translate' | 'wifi-off' | 'book-open-page-variant'; title: TranslationKey; body: TranslationKey }[] = [
+  // The `translate` glyph in MaterialCommunityIcons is the CJK character 文,
+  // which reads as stray Chinese text; `earth` conveys "languages" cleanly.
+  const features: { icon: 'music-note' | 'earth' | 'wifi-off' | 'book-open-page-variant'; title: TranslationKey; body: TranslationKey }[] = [
     { icon: 'music-note', title: 'onboarding.welcome.feature1.title', body: 'onboarding.welcome.feature1.body' },
-    { icon: 'translate', title: 'onboarding.welcome.feature2.title', body: 'onboarding.welcome.feature2.body' },
+    { icon: 'earth', title: 'onboarding.welcome.feature2.title', body: 'onboarding.welcome.feature2.body' },
     { icon: 'wifi-off', title: 'onboarding.welcome.feature3.title', body: 'onboarding.welcome.feature3.body' },
     { icon: 'book-open-page-variant', title: 'onboarding.welcome.feature4.title', body: 'onboarding.welcome.feature4.body' },
   ];

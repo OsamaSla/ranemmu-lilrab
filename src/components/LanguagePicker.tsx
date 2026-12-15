@@ -164,7 +164,10 @@ export function LanguageButton({ style }: { style?: ViewStyle }) {
             backgroundColor: 'rgba(255,255,255,0.16)',
             opacity: pressed ? 0.7 : 1,
           })}>
-          <MaterialCommunityIcons name="translate" size={16} color={colors.onPrimary} />
+          {/* MaterialCommunityIcons' `translate` glyph is the literal CJK
+              character 文, which reads as stray Chinese text next to the
+              language code — use a globe instead. */}
+          <MaterialCommunityIcons name="earth" size={16} color={colors.onPrimary} />
           <AppText variant="caption" color={colors.onPrimary} style={{ fontWeight: '700', letterSpacing: 0.5 }}>
             {current.code}
           </AppText>
