@@ -1,6 +1,6 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-12-16, commit 9138fb2c (dark theme palette and Home/Library preview; current push checkpoint).
+Last verified: 2026-12-16, commit 98675013 (interface improvements; full web build passed).
 
 ## Interface improvement task — current checkpoint
 
@@ -23,7 +23,7 @@ Last verified: 2026-12-16, commit 9138fb2c (dark theme palette and Home/Library 
 - Home carousel background: copied the user's `C:\Users\osama\Desktop\1.jpg` to `assets/images/home-music-bg.jpg` and added it behind the book carousel on the start page. It uses a midnight backing with image opacity 0.62 so the gold artwork stays visible without overpowering the covers; the browser preview confirms the result.
 - Carousel artwork now adapts by theme: dark mode keeps the midnight backing and 62% image opacity; light mode uses a warm ivory base, subtle gold border, and 24% image opacity so the same dark artwork reads as a soft watermark. Previewed both modes; browser console had no errors.
 - Last verified commands: `npm run typecheck`, `npm run lint`, `npm run build:web`, and `git diff --check` all passed on 2026-12-16. Build also passed hymn, Hebrew, scripture, corpus, and web export steps without generated tracked data changes. Local Metro loaded at `http://localhost:8081`; Home and library search `يسوع` rendered, selected book stayed in the URL, browser back restored query text, and no browser console errors appeared. Bottom-bar files were restored and verified byte-for-byte against HEAD.
-- Push request is active. Approved interface improvements, theme updates, user artwork, and root `AGENTS.md` pointer are ready to commit. Build left no generated changes in the working tree. Commit the changes and push `main` once at the end.
+- Approved interface improvements, theme updates, user artwork, and root `AGENTS.md` pointer are committed as `98675013`. Full web build passed; build left no generated changes. Push `main` once at the end of this task.
 
 ## 1. What this is
 
