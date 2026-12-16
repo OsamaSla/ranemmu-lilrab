@@ -23,7 +23,7 @@ type Props = {
 };
 
 export function ReaderHeader({ fullscreen, onBack, topInset, toolbarProps }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t, direction } = useT();
   const backLabel = t('common.back');
 
@@ -43,7 +43,7 @@ export function ReaderHeader({ fullscreen, onBack, topInset, toolbarProps }: Pro
           icon row is centred on the screen rather than offset by the button. */}
       <View style={{ position: 'relative' }}>
         <View style={{ paddingHorizontal: spacing.xs }}>
-          <ReaderToolbar {...toolbarProps} dark={false} />
+          <ReaderToolbar {...toolbarProps} dark={isDark} />
         </View>
         <View style={{ position: 'absolute', top: 0, ...(direction.isRTL ? { right: 0 } : { left: 0 }) }}>
           <IconButton

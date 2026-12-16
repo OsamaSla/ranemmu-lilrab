@@ -2,6 +2,11 @@
 
 Last verified: 2026-12-16, commit 98675013 (interface improvements; full web build passed).
 
+## Hymn reader dark toolbar fix
+
+- `src/components/reader/ReaderHeader.tsx` had forced `ReaderToolbar` to `dark={false}`. In dark mode this selected dark ink against the near-black navy header. It now passes `useTheme().isDark`, so toolbar icons and title use the light reader colors.
+- Verified: `npm run typecheck`, `npm run lint`, and `git diff --check` passed on 2026-12-16.
+
 ## Interface improvement task — current checkpoint
 
 - User approved implementation of the five-phase interface plan and requested visible previews during the work, continuing through completion.
@@ -237,6 +242,11 @@ unchanged (`setBook(id)` then `router.push('/library')`).
   the previous hymn's dot until the first scroll event recomputed it.
 
 ## 8. Verified gotchas
+
+- **Reader toolbar theme (2026-12-16):** `ReaderHeader` must pass the resolved
+  `isDark` value to `ReaderToolbar`; forcing light mode makes the title and tools
+  nearly invisible against the dark navy header. The back button already reads
+  the semantic theme text color independently.
 
 - **`translate` icon is the CJK character 文 (2026-12-15).** MaterialCommunityIcons'
   `translate` glyph (U+F05CA) *is* the Chinese character 文, so the language pill
