@@ -44,7 +44,7 @@ export const HymnRow = memo(function HymnRow({
   onMeasured,
 }: HymnRowProps) {
   const { colors } = useTheme();
-  const { direction } = useT();
+  const { t, direction } = useT();
   const favorite = useLibrary((s) => s.favorites.includes(hymn.id));
   const titleRuns = highlight ? highlightQuery(hymn.title, highlight) : null;
 
@@ -116,9 +116,9 @@ export const HymnRow = memo(function HymnRow({
             hitSlop={8}
             android_ripple={{ color: colors.border }}
             accessibilityRole="button"
-            accessibilityLabel={hymn.title}
+            accessibilityLabel={`${t(favorite ? 'ui.favoriteRemove' : 'ui.favoriteAdd')}: ${hymn.title}`}
             accessibilityState={{ selected: favorite }}
-            style={({ pressed }) => [{ padding: spacing.xs, opacity: pressed ? 0.6 : 1 }]}>
+            style={({ pressed }) => [{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }]}>
             <MaterialCommunityIcons
               name={favorite ? 'star' : 'star-outline'}
               size={24}

@@ -12,10 +12,10 @@
  * It can be prefilled from the reader's jump bar via `?q=`.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useMemo, useRef, useState, useCallback, useDeferredValue } from 'react';
+import { useEffect, useMemo, useRef, useCallback, useDeferredValue } from 'react';
 import { Keyboard, Pressable, SectionList, TextInput, View } from 'react-native';
 import type { ViewToken } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar } from '../../components/AppBar';
 import { AppText } from '../../components/AppText';
@@ -24,22 +24,22 @@ import { FilterSelect } from '../../components/FilterSelect';
 import { HymnRow } from '../../components/HymnRow';
 import { LyricsMatchRow } from '../../components/LyricsMatchRow';
 import {
-  areAllChunksLoaded,
-  ensureAllChunks,
   getBooks,
   getCorpus,
   getSummaries,
   getTopicCounts,
 } from '../../data/loader';
 import { normalizeText } from '../../data/normalize';
-import { ensureSearchIndex, isSearchIndexReady, searchHymns, titleKey } from '../../data/search';
+import { searchHymns, titleKey } from '../../data/search';
 import { isTopicId, matchesTopic, TOPIC_COLORS, TOPIC_IDS, type TopicId } from '../../data/topics';
 import type { BookId, HymnSummary, SearchMatch } from '../../data/types';
 import { useT } from '../../hooks/useT';
 import { useTheme } from '../../hooks/useTheme';
 import { useCorpusVersion } from '../../store/corpus';
 import { useSettings } from '../../store/settings';
-import { noFocusRing, radius, spacing } from '../../theme/tokens';
+import { useSearchResources } from '../../hooks/useSearchResources';
+import { SearchStatus } from '../../components/SearchStatus';
+import { noFocusRing, radius, shadow, spacing } from '../../theme/tokens';
 
 /** Letter of the alphabet used to bucket the alphabetical sort. */
 function firstLetter(text: string): string {
@@ -85,19 +85,28 @@ export default function LibraryScreen() {
   const router = useRouter();
   const { t, direction } = useT();
   const { colors, fontFamily } = useTheme();
-  const [order, setOrder] = useState<'number' | 'alpha'>('number');
   const book = useSettings((s) => s.book);
   const setBook = useSettings((s) => s.setBook);
-  // The picker can widen the list to every book without touching the global
-  // selection (the home grid still opens one book). A changed global book —
-  // arriving from a home card — snaps the scope back to that book.
-  const [bookScope, setBookScope] = useState<{ source: BookId; all: boolean }>({
-    source: book,
-    all: false,
-  });
-  if (bookScope.source !== book) setBookScope({ source: book, all: false });
-  const allBooks = bookScope.all;
-  const activeBook: BookId | undefined = allBooks ? undefined : book;
+  const { q, topic: topicParam, order: orderParam, all: allParam, book: bookParam } =
+    useLocalSearchParams<{ q?: string; topic?: string; order?: string; all?: string; book?: string }>();
+  const query = typeof q === 'string' ? q : '';
+  const setQuery = (value: string) => router.setParams({ q: value || undefined });
+  const routeBook = bookParam === 'main' || bookParam === 'taranim' || bookParam === 'book3'
+    ? bookParam
+    : book;
+  // Resolve legacy links once, so a reload or changed global preference cannot
+  // silently change the book behind a saved search URL.
+  useFocusEffect(useCallback(() => {
+    if (bookParam !== 'main' && bookParam !== 'taranim' && bookParam !== 'book3') {
+      router.setParams({ book });
+    }
+  }, [bookParam, book, router]));
+  const allBooks = allParam === '1';
+  const activeBook: BookId | undefined = allBooks ? undefined : routeBook;
+  const topic = typeof topicParam === 'string' && isTopicId(topicParam) ? topicParam : null;
+  const setTopic = (next: TopicId | null) => router.setParams({ topic: next ?? undefined });
+  const order = orderParam === 'alpha' ? 'alpha' : 'number';
+  const setOrder = (next: 'number' | 'alpha') => router.setParams({ order: next === 'number' ? undefined : next });
   // Re-reads the merged corpus whenever a chunk, override or cloud patch lands.
   const corpusVersion = useCorpusVersion();
   const books = useMemo(() => {
@@ -107,25 +116,6 @@ export default function LibraryScreen() {
 
   // Prefilled when arriving from the reader's jump bar with free text,
   // or from a topic link (`?topic=worship`) in the reader info sheet.
-  const { q, topic: topicParam } = useLocalSearchParams<{ q?: string; topic?: string }>();
-  const [query, setQuery] = useState(typeof q === 'string' ? q : '');
-  // Topic links from the reader (`/library?topic=worship`) land on the
-  // already-mounted tab screen. The last-seen param is tracked alongside
-  // the filter (render-time reset, same pattern as the admin editor): a
-  // changed param resyncs the filter, manual chip taps are left alone.
-  const [topicState, setTopicState] = useState<{ param: unknown; topic: TopicId | null }>(() => ({
-    param: topicParam,
-    topic: typeof topicParam === 'string' && isTopicId(topicParam) ? topicParam : null,
-  }));
-  if (topicState.param !== topicParam) {
-    const incoming =
-      typeof topicParam === 'string' && isTopicId(topicParam) ? topicParam : topicState.topic;
-    setTopicState({ param: topicParam, topic: incoming });
-  }
-  const topic = topicState.topic;
-  const setTopic = (next: TopicId | null) =>
-    setTopicState((s) => ({ param: s.param, topic: next }));
-
   const summaries = useMemo(() => {
     void corpusVersion;
     return getSummaries(activeBook);
@@ -162,22 +152,9 @@ export default function LibraryScreen() {
     return topicFiltered.filter((s) => titleKey(s).includes(needle));
   }, [topicFiltered, needle, isNumberQuery]);
 
-  // Hymn bodies are lazily imported, so the first text query pulls every
-  // chunk (full-text search needs them all). Each chunk and the search index
-  // bump the corpus version, which re-renders this screen and recomputes
-  // `lyricsReady` below — no local version state needed.
-  useEffect(() => {
-    if (!wantsLyrics) return;
-    void Promise.all([ensureAllChunks(), ensureSearchIndex()]).catch(() => {
-      /* Leave the title results in place if a chunk fails to load. */
-    });
-  }, [wantsLyrics]);
-
-  // Both the hymn bodies (for the originals and highlights) and the
-  // pre-normalised index must be in memory before the first lyric search,
-  // otherwise that first keystroke would pay the normalisation cost itself.
-  const lyricsReady = areAllChunksLoaded() && isSearchIndexReady();
-  const lyricsLoading = wantsLyrics && !lyricsReady;
+  const searchResources = useSearchResources(wantsLyrics);
+  const lyricsReady = searchResources.ready;
+  const lyricsLoading = searchResources.loading;
 
   // Lyrics hits, capped at two lines per hymn so one hymn cannot flood the
   // list. Hymns already listed as title matches are not repeated here.
@@ -446,7 +423,7 @@ export default function LibraryScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <View style={{ flex: 1, backgroundColor: colors.canvas }}>
       <AppBar title={t('library.title')} subtitle={`${summaries.length}`} showBack />
 
       {/* Two slim filter rows first: book + sort toggle, then topic
@@ -454,11 +431,20 @@ export default function LibraryScreen() {
           sits under them and filters the list they scope. */}
       <View
         style={{
-          flexDirection: direction.row,
+          flexDirection: 'column-reverse',
           gap: spacing.sm,
+          width: '100%',
+          maxWidth: 960,
+          alignSelf: 'center',
           paddingHorizontal: spacing.lg,
-          marginTop: spacing.md,
+          paddingTop: spacing.md,
+          paddingBottom: spacing.md,
+          backgroundColor: colors.surface,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          ...shadow.card,
         }}>
+      <View style={{ flexDirection: direction.row, gap: spacing.sm }}>
         {books.length > 1 ? (
           <FilterSelect
             title={t('book.choose')}
@@ -475,20 +461,20 @@ export default function LibraryScreen() {
                 count: b.count,
               })),
             ]}
-            value={allBooks ? '' : book}
+            value={allBooks ? '' : routeBook}
             onChange={(value) => {
               if (!value) {
-                setBookScope({ source: book, all: true });
+                router.setParams({ all: '1' });
                 return;
               }
-              setBookScope({ source: value as BookId, all: false });
               setBook(value as BookId);
+              router.setParams({ book: value, all: undefined });
             }}
             style={{ flex: 1 }}
           />
         ) : null}
         <Pressable
-          onPress={() => setOrder(order === 'number' ? 'alpha' : 'number')}
+              onPress={() => setOrder(order === 'number' ? 'alpha' : 'number')}
           accessibilityRole="button"
           accessibilityLabel={`${t('library.sortOrder')}: ${t(order === 'number' ? 'library.byNumber' : 'library.alphabetical')}`}
           android_ripple={{ color: colors.border }}
@@ -564,6 +550,7 @@ export default function LibraryScreen() {
               scrollIndexRef.current = 0;
             }}
             placeholder={t('search.placeholder')}
+            accessibilityLabel={t('search.placeholder')}
             placeholderTextColor={colors.textMuted}
             keyboardType="default"
             returnKeyType="search"
@@ -572,7 +559,6 @@ export default function LibraryScreen() {
               const digits = needle.replace(/^0+(?=\d)/, '');
               const match = summaries.find((s) => String(s.number) === digits);
               if (match) {
-                setQuery('');
                 router.push(`/hymn/${match.id}`);
               }
             }}
@@ -609,7 +595,7 @@ export default function LibraryScreen() {
             android_ripple={{ color: colors.border }}
             style={({ pressed }) => ({
               width: 44,
-              height: 26,
+              height: 48,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: radius.sm,
@@ -628,7 +614,7 @@ export default function LibraryScreen() {
             android_ripple={{ color: colors.border }}
             style={({ pressed }) => ({
               width: 44,
-              height: 26,
+              height: 48,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: radius.sm,
@@ -641,6 +627,7 @@ export default function LibraryScreen() {
             <MaterialCommunityIcons name="chevron-down" size={16} color={colors.primary} />
           </Pressable>
         </View>
+      </View>
       </View>
 
       <SectionList
@@ -662,29 +649,19 @@ export default function LibraryScreen() {
         style={{ marginTop: spacing.sm }}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
         ListEmptyComponent={
-          lyricsLoading ? (
-            <View style={{ alignItems: 'center', paddingVertical: spacing.xxl * 2 }}>
-              <AppText variant="body" color={colors.textMuted} center>
-                {t('search.lyricsLoading')}
-              </AppText>
-            </View>
-          ) : (
+          lyricsLoading || searchResources.failed ? null : (
             <EmptyState
               icon={trimmed ? 'text-search' : 'playlist-music-outline'}
               title={trimmed ? t('search.noResults') : t('library.title')}
               hint={trimmed ? t('search.noResultsHint') : undefined}
+              actionLabel={query || topic ? t('ui.resetFilters') : undefined}
+              onAction={() => router.setParams({ q: undefined, topic: undefined })}
             />
           )
         }
         ListFooterComponent={
-          lyricsLoading && titleMatches.length > 0 ? (
-            <AppText
-              variant="caption"
-              color={colors.textMuted}
-              center
-              style={{ paddingVertical: spacing.lg }}>
-              {t('search.lyricsLoading')}
-            </AppText>
+          lyricsLoading || searchResources.failed ? (
+            <SearchStatus loading={lyricsLoading} failed={searchResources.failed} onRetry={searchResources.retry} />
           ) : null
         }
         renderSectionHeader={({ section }) => (
@@ -693,7 +670,7 @@ export default function LibraryScreen() {
             style={{
               paddingVertical: spacing.sm,
               paddingHorizontal: spacing.sm,
-              backgroundColor: colors.canvas,
+               backgroundColor: colors.canvas,
             }}>
             <AppText variant="label" color={colors.textMuted} style={{ fontWeight: '700' }}>
               {section.label}
@@ -707,7 +684,6 @@ export default function LibraryScreen() {
               <LyricsMatchRow
                 match={match}
                 onPress={() => {
-                  setQuery('');
                   router.push({
                     pathname: '/hymn/[id]',
                     params: { id: hymn.id, verse: String(match.verseIndex) },
@@ -729,8 +705,6 @@ export default function LibraryScreen() {
                     : undefined
               }
               onPress={() => {
-                // Returning lands on a clean search field, ready for lookup.
-                setQuery('');
                 router.push(`/hymn/${hymn.id}`);
               }}
             />

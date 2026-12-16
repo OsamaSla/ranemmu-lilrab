@@ -167,8 +167,8 @@ export function LanguageButton({ style }: { style?: ViewStyle }) {
           {/* MaterialCommunityIcons' `translate` glyph is the literal CJK
               character 文, which reads as stray Chinese text next to the
               language code — use a globe instead. */}
-          <MaterialCommunityIcons name="earth" size={16} color={colors.onPrimary} />
-          <AppText variant="caption" color={colors.onPrimary} style={{ fontWeight: '700', letterSpacing: 0.5 }}>
+          <MaterialCommunityIcons name="earth" size={16} color={colors.text} />
+          <AppText variant="caption" color={colors.text} style={{ fontWeight: '700', letterSpacing: 0.5 }}>
             {current.code}
           </AppText>
         </Pressable>
@@ -188,7 +188,7 @@ export function LanguageButton({ style }: { style?: ViewStyle }) {
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,26,20,0.55)' }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
           />
           <Card style={{ width: '100%', maxWidth: 420, padding: spacing.lg }}>
             <AppText variant="title" style={{ fontWeight: '700', marginBottom: spacing.sm }}>

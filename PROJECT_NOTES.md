@@ -1,6 +1,29 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-12-15, main branch. App-language switcher with four UI languages (Arabic/English/German/Hebrew); `he` is RTL. Per-language tutorial videos (GitHub Release MP4s + YouTube, selected by UI locale). Reader edit pencil beside the hymn number; editor reorders stanzas and the refrain by typing a new number. Typecheck + ESLint clean.
+Last verified: 2026-12-16, commit 9138fb2c (dark theme palette and Home/Library preview; current push checkpoint).
+
+## Interface improvement task — current checkpoint
+
+- User approved implementation of the five-phase interface plan and requested visible previews during the work, continuing through completion.
+- Scope: accessible controls and search fields; primary navigation; recoverable library URL state; reader keyboard/selection behavior; reduced motion; shared loading/error behavior and responsive components.
+- Preserve prior choices: carousel, no home search input/continue-reading list, stacked complete translations on phones, compact visible reader toolbar, narrow stanza rail, optional onboarding only.
+- Latest explicit user instruction: preserve the bottom tools exactly as shown in their screenshot. Reverted this task's changes to `src/app/(tabs)/_layout.tsx` and the added Recent/Help entries in `more.tsx`. Keep original Home, Recent, Help, More, and theme toggle, including their order, icons, labels, and spacing; do not replace them with Library/Favorites/Setlist tabs.
+- Existing uncommitted `PROJECT_NOTES.md` edits predate this task; preserve them.
+- Working baseline: HEAD `9138fb2c`; interface changes are uncommitted. Preserve the pre-existing notes edits and untracked root `AGENTS.md`.
+- Live read-only review: library paging buttons measured 44×26 px; search input lacks accessible label; no console errors on home/library. Screenshot was blocked in Plan mode; retry previews now implementation is authorized.
+- Existing paging labels are already translated in current code (older §9 note is stale).
+- Current uncommitted implementation: `AppBar.tsx` has 48px back targets and header semantics; `HymnRow.tsx` has localized favorite actions and 48px star targets; `IconButton.tsx` hides decorative icons. Library/reader search fields have explicit labels; library paging targets are taller.
+- `src/hooks/useSearchResources.ts` and `src/components/SearchStatus.tsx` consolidate lyric readiness, loading/failure messages, and retry behavior for library/reader search. Four locale dictionaries have new `ui.*` strings; several keys are not yet used and should be assessed before completion.
+- `library.tsx` now derives q/topic/order/all/book from URL parameters. Selecting a home book creates `/library?book=…`; global book selection is also recorded in the URL. Opening a result no longer clears q, and browser back was verified to restore the query in the library field. Empty-state reset clears q/topic. Loading/failure status is kept to one list footer when the list is empty, and remains visible beneath title hits; reader search likewise shows status beneath any title results.
+- Keyboard shortcuts on Home and the reader are now scoped to focused routes. Home arrow keys avoid hijacking text inputs/contenteditable. Reader Escape closes the topmost open sheet/menu first; other shortcuts ignore open overlays, browser modifiers, and text selection. Reduced motion now skips carousel and card hover/press animations without changing layout or card slots. Carousel arrow hit areas compensate for the phone-scale transform.
+- Reader favorite button labels now distinguish add/remove; search overlay backdrop has a close label. Audit the newly added locale `ui.*` keys for unused entries before declaring shared-UI work complete.
+- Visible home update: primary quick actions are now four equal icon tiles, and the unchanged book carousel sits in a bordered surface panel with a bookshelf heading badge. Previewed at `http://localhost:8081/`; Arabic labels, covers, carousel, and existing bottom tools rendered, with no console errors. `npm run typecheck` and `npm run lint` passed after this change.
+- User feedback: the prior home-only visual changes felt too similar to the earlier version, then the added green backgrounds were rejected. Home, Library, and Reader headers now use the existing gold treatment again; the Home carousel wrapper has no added green showcase surface, while its title and layout remain. The latest Home preview shows the gold header, transparent carousel section, Arabic labels, and unchanged bottom tools.
+- Dark theme preference: user rejected charcoal and provided a midnight navy / luminous gold reference. Shared dark tokens now use ink navy backgrounds, blue-toned surfaces, brighter amber gold, and cool light text; overlay scrims and header/language text were aligned with the dark palette. Home and Library previews render in Arabic with no browser console errors. Light theme values remain unchanged.
+- Home carousel background: copied the user's `C:\Users\osama\Desktop\1.jpg` to `assets/images/home-music-bg.jpg` and added it behind the book carousel on the start page. It uses a midnight backing with image opacity 0.62 so the gold artwork stays visible without overpowering the covers; the browser preview confirms the result.
+- Carousel artwork now adapts by theme: dark mode keeps the midnight backing and 62% image opacity; light mode uses a warm ivory base, subtle gold border, and 24% image opacity so the same dark artwork reads as a soft watermark. Previewed both modes; browser console had no errors.
+- Last verified commands: `npm run typecheck`, `npm run lint`, `npm run build:web`, and `git diff --check` all passed on 2026-12-16. Build also passed hymn, Hebrew, scripture, corpus, and web export steps without generated tracked data changes. Local Metro loaded at `http://localhost:8081`; Home and library search `يسوع` rendered, selected book stayed in the URL, browser back restored query text, and no browser console errors appeared. Bottom-bar files were restored and verified byte-for-byte against HEAD.
+- Push request is active. Approved interface improvements, theme updates, user artwork, and root `AGENTS.md` pointer are ready to commit. Build left no generated changes in the working tree. Commit the changes and push `main` once at the end.
 
 ## 1. What this is
 
@@ -220,10 +243,10 @@ unchanged (`setBook(id)` then `router.push('/library')`).
   in the home hero rendered «AR 文» and looked like stray Chinese text. The pill
   (`src/components/LanguagePicker.tsx`) and the onboarding welcome card 2
   (`src/components/onboarding/OnboardingFlow.tsx`) now use `earth` (U+F01E7, a
-  globe). Verified in the dev server (`node node_modules/expo/bin/cli start
-  --port 8081`): the pill's innerText is `󰇧|AR` instead of `AR|文`. Avoid every
-  MCI `translate*` glyph, and check `glyphmaps/MaterialCommunityIcons.json`
-  before choosing an "alphabet-ish" icon.
+  globe). Fixed in `9138fb2c`, **pushed to `main`** — both Firebase Hosting and
+  GitHub Pages deploys are queued; verify live once they finish. Avoid every MCI
+  `translate*` glyph, and check `glyphmaps/MaterialCommunityIcons.json` before
+  choosing an "alphabet-ish" icon.
 
 - **Env prefix is `EXPO_PUBLIC_`, not `VITE_` (2026-11-19).** Gemini's Web3Forms
   advice named `VITE_WEB3FORMS_ACCESS_KEY`, but Expo/Metro only inlines

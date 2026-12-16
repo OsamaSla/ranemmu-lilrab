@@ -21,7 +21,7 @@
  * library may carry `?verse=<n>` to land on a specific stanza.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Platform, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, Directions, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -201,13 +201,25 @@ export default function ReaderScreen() {
   }, [id, corpusVersion]);
 
   // Web keyboard shortcuts for the reader.
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
+      if (event.defaultPrevented) return;
+      if (event.key === 'Escape') {
+        if (searchOpen) setSearchOpen(false);
+        else if (overflowOpen) setOverflowOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
+        else if (infoHymn) setInfoHymn(false);
+        else if (categoryPickerOpen) setCategoryPickerOpen(false);
+        else if (fullscreen) setFullscreen(false);
+        return;
+      }
       if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (searchOpen || overflowOpen || settingsOpen || infoHymn || categoryPickerOpen) return;
+      if (typeof window.getSelection === 'function' && window.getSelection()?.toString()) return;
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
@@ -220,13 +232,6 @@ export default function ReaderScreen() {
         case '/':
           event.preventDefault();
           setSearchOpen(true);
-          break;
-        case 'Escape':
-          if (searchOpen) setSearchOpen(false);
-          else if (overflowOpen) setOverflowOpen(false);
-          else if (fullscreen) setFullscreen(false);
-          else if (settingsOpen) setSettingsOpen(false);
-          else if (infoHymn) setInfoHymn(false);
           break;
         case '+':
         case '=':
@@ -249,7 +254,7 @@ export default function ReaderScreen() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [neighbours.previous, neighbours.next, goToHymn, searchOpen, overflowOpen, fullscreen, settingsOpen, infoHymn]);
+  }, [neighbours.previous, neighbours.next, goToHymn, searchOpen, overflowOpen, fullscreen, settingsOpen, infoHymn, categoryPickerOpen]));
 
   // The hymn body lives in a lazily imported chunk: show a loading shell
   // until it lands, then bump state so getHymn() sees the new chunk. This

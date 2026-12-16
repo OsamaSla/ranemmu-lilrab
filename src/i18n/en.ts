@@ -3,6 +3,16 @@ import type { PartialDictionary } from './ar';
 /** English locale. Complete. */
 export const en: PartialDictionary = {
   appName: 'رنموا للرب',
+  'ui.favoriteAdd': 'Add to favorites',
+  'ui.favoriteRemove': 'Remove from favorites',
+  'ui.resetFilters': 'Reset filters',
+  'ui.retry': 'Try again',
+  'ui.searchFailed': 'Hymn lyrics could not load. Title results are available; check your connection and try again.',
+  'ui.downloading': 'Downloading hymns…',
+  'ui.openBook': 'Open book',
+  'ui.favorites': 'Favorites',
+  'ui.setlist': 'Setlist',
+  'ui.skipContent': 'Skip to content',
 
   'tabs.home': 'Home',
   'tabs.recents': 'Recent',

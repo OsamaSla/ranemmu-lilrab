@@ -49,7 +49,7 @@ export function ReaderHeader({ fullscreen, onBack, topInset, toolbarProps }: Pro
           <IconButton
             name={direction.isRTL ? 'chevron-right' : 'chevron-left'}
             label={backLabel}
-            color={colors.onPrimary}
+            color={colors.text}
             onPress={onBack}
           />
         </View>

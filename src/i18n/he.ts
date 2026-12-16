@@ -3,6 +3,16 @@ import type { PartialDictionary } from './ar';
 /** Hebrew locale. Complete. */
 export const he: PartialDictionary = {
   appName: 'רנמו ללרב',
+  'ui.favoriteAdd': 'הוספה למועדפים',
+  'ui.favoriteRemove': 'הסרה מהמועדפים',
+  'ui.resetFilters': 'איפוס מסננים',
+  'ui.retry': 'נסה שוב',
+  'ui.searchFailed': 'לא ניתן לטעון את מילות השירים. תוצאות לפי כותרת זמינות; בדוק את החיבור ונסה שוב.',
+  'ui.downloading': 'מוריד שירים…',
+  'ui.openBook': 'פתח ספר',
+  'ui.favorites': 'מועדפים',
+  'ui.setlist': 'רשימת שירים',
+  'ui.skipContent': 'דלג לתוכן',
 
   'tabs.home': 'בית',
   'tabs.recents': 'לאחרונה',

@@ -146,7 +146,7 @@ export function FeedbackModal({ visible, onClose }: { visible: boolean; onClose:
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(10,26,20,0.55)' }}>
+      <View style={{ flex: 1, backgroundColor: colors.overlay }}>
         <View style={{ flex: 1, marginTop: 48, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.canvas, overflow: 'hidden' }}>
           <AppBar title={t('more.rateApp')} showBack={false} action={
             <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8}>

@@ -114,7 +114,7 @@ export function ReaderToolbar({
         />
         <ReaderIconButton
           name={isFavorite ? 'star' : 'star-outline'}
-          label={t('favorites.title')}
+          label={t(isFavorite ? 'ui.favoriteRemove' : 'ui.favoriteAdd')}
           onPress={onToggleFavorite}
           color={isFavorite ? colors.favorite : ink}
           dark={dark}

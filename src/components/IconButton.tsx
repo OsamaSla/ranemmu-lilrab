@@ -50,7 +50,7 @@ export function IconButton({
         },
         style,
       ]}>
-      <MaterialCommunityIcons name={name} size={size} color={color ?? colors.text} />
+      <MaterialCommunityIcons name={name} size={size} color={color ?? colors.text} accessible={false} aria-hidden />
     </Pressable>
   );
 }

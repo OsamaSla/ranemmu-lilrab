@@ -8,6 +8,16 @@ import type { PartialDictionary } from './ar';
  */
 export const de: PartialDictionary = {
   appName: 'رنموا للرب',
+  'ui.favoriteAdd': 'Zu Favoriten hinzufügen',
+  'ui.favoriteRemove': 'Aus Favoriten entfernen',
+  'ui.resetFilters': 'Filter zurücksetzen',
+  'ui.retry': 'Erneut versuchen',
+  'ui.searchFailed': 'Liedtexte konnten nicht geladen werden. Titelergebnisse sind verfügbar; prüfe die Verbindung und versuche es erneut.',
+  'ui.downloading': 'Lieder werden heruntergeladen…',
+  'ui.openBook': 'Buch öffnen',
+  'ui.favorites': 'Favoriten',
+  'ui.setlist': 'Liedliste',
+  'ui.skipContent': 'Zum Inhalt springen',
 
   'tabs.home': 'Start',
   'tabs.recents': 'Zuletzt',

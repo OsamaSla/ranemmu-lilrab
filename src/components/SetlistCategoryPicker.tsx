@@ -60,7 +60,7 @@ export function SetlistCategoryPicker({
           accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
           onPress={cancel}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,26,20,0.55)' }} />
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay }} />
         <View style={{ backgroundColor: colors.canvas, borderRadius: radius.lg, padding: spacing.md, maxHeight: '80%' }}>
           <View style={{ flexDirection: direction.row, alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm }}>
             <AppText variant="label" style={{ fontWeight: '700' }}>

@@ -10,22 +10,23 @@
  * text matches titles immediately and the lyrics once every chunk is loaded.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState, useDeferredValue } from 'react';
+import { useMemo, useState, useDeferredValue } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from './AppText';
 import { FilterSelect } from './FilterSelect';
 import { HymnRow } from './HymnRow';
-import { areAllChunksLoaded, ensureAllChunks } from '../data/chunks';
 import { getBooks, getCorpus, getSummaries } from '../data/loader';
 import { normalizeText } from '../data/normalize';
-import { ensureSearchIndex, isSearchIndexReady, searchHymns, titleKey } from '../data/search';
+import { searchHymns, titleKey } from '../data/search';
 import type { BookId, HymnSummary } from '../data/types';
 import { useT } from '../hooks/useT';
 import { useTheme } from '../hooks/useTheme';
 import { useCorpusVersion } from '../store/corpus';
 import { radius, spacing } from '../theme/tokens';
+import { useSearchResources } from '../hooks/useSearchResources';
+import { SearchStatus } from './SearchStatus';
 
 interface ReaderSearchOverlayProps {
   onClose: () => void;
@@ -76,15 +77,9 @@ export function ReaderSearchOverlay({ onClose, onSelect, currentBook }: ReaderSe
     return summaries.filter((s) => titleKey(s).includes(needle));
   }, [summaries, needle, isNumberQuery]);
 
-  useEffect(() => {
-    if (!wantsLyrics) return;
-    void Promise.all([ensureAllChunks(), ensureSearchIndex()]).catch(() => {
-      /* Title results stay usable if a chunk fails to load. */
-    });
-  }, [wantsLyrics]);
-
-  const lyricsReady = areAllChunksLoaded() && isSearchIndexReady();
-  const lyricsLoading = wantsLyrics && !lyricsReady;
+  const searchResources = useSearchResources(wantsLyrics);
+  const lyricsReady = searchResources.ready;
+  const lyricsLoading = searchResources.loading;
 
   const results = useMemo<HymnSummary[]>(() => {
     if (!trimmed) return [];
@@ -115,7 +110,7 @@ export function ReaderSearchOverlay({ onClose, onSelect, currentBook }: ReaderSe
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel={t('search.clear')}
+          accessibilityLabel={t('common.close')}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         />
         <View
@@ -147,6 +142,7 @@ export function ReaderSearchOverlay({ onClose, onSelect, currentBook }: ReaderSe
                 autoFocus
                 onChangeText={(text) => setQuery(westernDigits(text))}
                 placeholder={t('search.placeholder')}
+                accessibilityLabel={t('search.placeholder')}
                 placeholderTextColor={colors.textMuted}
                 returnKeyType="search"
                 underlineColorAndroid="transparent"
@@ -236,10 +232,15 @@ export function ReaderSearchOverlay({ onClose, onSelect, currentBook }: ReaderSe
                       onPress={() => onSelect(hymn.id)}
                     />
                   ))}
+                  {lyricsLoading || searchResources.failed ? (
+                    <SearchStatus loading={lyricsLoading} failed={searchResources.failed} onRetry={searchResources.retry} />
+                  ) : null}
                 </>
+              ) : searchResources.failed || lyricsLoading ? (
+                <SearchStatus loading={lyricsLoading} failed={searchResources.failed} onRetry={searchResources.retry} />
               ) : (
                 <AppText variant="body" center color={colors.textMuted} style={{ paddingVertical: spacing.xl }}>
-                  {lyricsLoading ? t('search.lyricsLoading') : t('search.noResults')}
+                  {t('search.noResults')}
                 </AppText>
               )}
             </ScrollView>

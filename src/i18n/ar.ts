@@ -5,6 +5,18 @@
  */
 export const ar = {
   appName: 'رنموا للرب',
+  ui: {
+    favoriteAdd: 'إضافة إلى المفضلة',
+    favoriteRemove: 'إزالة من المفضلة',
+    resetFilters: 'مسح عوامل التصفية',
+    retry: 'إعادة المحاولة',
+    searchFailed: 'تعذّر تحميل كلمات الترنيمات. نتائج العناوين متاحة؛ تحقق من الاتصال وأعد المحاولة.',
+    downloading: 'جارٍ تحميل الترنيمات…',
+    openBook: 'افتح الكتاب',
+    favorites: 'المفضلة',
+    setlist: 'العبادة',
+    skipContent: 'انتقل إلى المحتوى',
+  },
 
   tabs: {
     home: 'الرئيسية',

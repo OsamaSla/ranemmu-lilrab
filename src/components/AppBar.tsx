@@ -51,8 +51,8 @@ export function AppBar({ title, action, subtitle, showBack }: AppBarProps) {
           android_ripple={{ color: 'rgba(255,255,255,0.3)' }}
           hitSlop={8}
           style={({ pressed }) => ({
-            width: 36,
-            height: 36,
+            width: 48,
+            height: 48,
             borderRadius: 18,
             alignItems: 'center',
             justifyContent: 'center',
@@ -61,7 +61,7 @@ export function AppBar({ title, action, subtitle, showBack }: AppBarProps) {
           <MaterialCommunityIcons
             name={direction.isRTL ? 'chevron-right' : 'chevron-left'}
             size={26}
-            color={colors.onPrimary}
+            color={colors.text}
           />
         </Pressable>
       ) : null}
@@ -73,7 +73,7 @@ export function AppBar({ title, action, subtitle, showBack }: AppBarProps) {
           width: 36,
           height: 36,
           borderRadius: 18,
-          backgroundColor: colors.onPrimary,
+          backgroundColor: colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
         }}>
@@ -89,20 +89,21 @@ export function AppBar({ title, action, subtitle, showBack }: AppBarProps) {
       <View style={{ flex: 1, paddingHorizontal: spacing.md }}>
         <AppText
           variant="heading"
+          accessibilityRole="header"
           numberOfLines={1}
-          color={colors.onPrimary}
+          color={colors.text}
           style={{ fontWeight: '700' }}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" numberOfLines={1} color={colors.onPrimary} style={{ opacity: 0.8 }}>
+          <AppText variant="caption" numberOfLines={1} color={colors.text} style={{ opacity: 0.8 }}>
             {subtitle}
           </AppText>
         ) : null}
       </View>
 
       {action}
-      <LanguageButton />
+        <LanguageButton />
     </View>
   );
 }

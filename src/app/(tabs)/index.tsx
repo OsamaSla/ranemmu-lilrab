@@ -8,9 +8,9 @@
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { useMemo, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -33,6 +33,7 @@ import type { TranslationKey } from '../../i18n';
 import { useCorpusVersion } from '../../store/corpus';
 import { useSettings } from '../../store/settings';
 import { radius, shadow, spacing, type ThemeColors } from '../../theme/tokens';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 /** Cover art per book, shown as it looks on the shelf. */
 const BOOK_COVERS: Record<BookId, number> = {
@@ -118,25 +119,34 @@ const SLIDE_DURATION = 650;
  * Initial values are taken from the first render's slot so a card never jumps
  * when it mounts; afterwards every change eases smoothly into place.
  */
-function useCarouselAnimation(offset: number) {
+function useCarouselAnimation(offset: number, reducedMotion: boolean) {
   const [translateX] = useState(() => new Animated.Value(offset * 165));
   const [scale] = useState(() => new Animated.Value(offset === 0 ? 1 : 0.84));
   const [rotation] = useState(() => new Animated.Value(offset === 0 ? 0 : offset === -1 ? 24 : -24));
   const [opacity] = useState(() => new Animated.Value(offset === 0 ? 1 : 0.9));
 
   useEffect(() => {
+    if (reducedMotion) {
+      translateX.setValue(offset * 165);
+      scale.setValue(offset === 0 ? 1 : 0.84);
+      rotation.setValue(offset === 0 ? 0 : offset === -1 ? 24 : -24);
+      opacity.setValue(offset === 0 ? 1 : 0.9);
+      return;
+    }
     const config = {
       duration: SLIDE_DURATION,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     };
-    Animated.parallel([
+    const animation = Animated.parallel([
       Animated.timing(translateX, { ...config, toValue: offset * 165 }),
       Animated.timing(scale, { ...config, toValue: offset === 0 ? 1 : 0.84 }),
       Animated.timing(rotation, { ...config, toValue: offset === 0 ? 0 : offset === -1 ? 24 : -24 }),
       Animated.timing(opacity, { ...config, toValue: offset === 0 ? 1 : 0.9 }),
-    ]).start();
-  }, [offset, translateX, scale, rotation, opacity]);
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [offset, translateX, scale, rotation, opacity, reducedMotion]);
 
   return {
     transform: [
@@ -156,11 +166,12 @@ interface CarouselCardProps {
   colors: ThemeColors;
   onNavigate: () => void;
   onOpen: () => void;
+  reducedMotion: boolean;
 }
 
 /** A single book card that glides between slots with its 3D transform animated. */
-function CarouselCard({ book, offset, selectedBook, t, colors, onNavigate, onOpen }: CarouselCardProps) {
-  const animated = useCarouselAnimation(offset);
+function CarouselCard({ book, offset, selectedBook, t, colors, onNavigate, onOpen, reducedMotion }: CarouselCardProps) {
+  const animated = useCarouselAnimation(offset, reducedMotion);
   return (
     <Animated.View
       style={{
@@ -195,6 +206,7 @@ function CarouselCard({ book, offset, selectedBook, t, colors, onNavigate, onOpe
 /** Circular book carousel component that displays books with 3D perspective transforms. */
 function CircularCarousel({ books, selectedBook, width, onPress, t, colors }: CircularCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const reducedMotion = useReducedMotion();
   const scale = useMemo(() => carouselScale(width), [width]);
   // A CSS/RN scale transform shrinks the pixels but not the layout box, which
   // would leave a large empty gap above and below. Pull the margins in by the
@@ -215,10 +227,13 @@ function CircularCarousel({ books, selectedBook, width, onPress, t, colors }: Ci
     });
 
   // Web keyboard navigation - only on web platform
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'web') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
       if (e.key === 'ArrowLeft') {
         setActiveIndex((prev) => (prev === 0 ? books.length - 1 : prev - 1));
         e.preventDefault();
@@ -229,7 +244,7 @@ function CircularCarousel({ books, selectedBook, width, onPress, t, colors }: Ci
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [books.length]);
+  }, [books.length]));
 
   // Navigation functions
   const goToPrevious = () => setActiveIndex((prev) => (prev === 0 ? books.length - 1 : prev - 1));
@@ -273,6 +288,7 @@ function CircularCarousel({ books, selectedBook, width, onPress, t, colors }: Ci
                 colors={colors}
                 onNavigate={() => setActiveIndex((index - 1 + books.length) % books.length)}
                 onOpen={() => onPress(b.id)}
+                reducedMotion={reducedMotion}
               />
             );
           })}
@@ -289,10 +305,10 @@ function CircularCarousel({ books, selectedBook, width, onPress, t, colors }: Ci
           marginTop: spacing.lg,
           zIndex: 20,
         }}>
-        <Pressable onPress={goToPrevious} style={carouselStyles.arrowButton} accessibilityLabel={t('home.previousBook')}>
+        <Pressable onPress={goToPrevious} style={[carouselStyles.arrowButton, { minWidth: 48 / scale, minHeight: 48 / scale, alignItems: 'center', justifyContent: 'center' }]} accessibilityRole="button" accessibilityLabel={t('home.previousBook')}>
           <MaterialCommunityIcons name="chevron-left" size={28} color={colors.primaryDeep} />
         </Pressable>
-        <Pressable onPress={goToNext} style={carouselStyles.arrowButton} accessibilityLabel={t('home.nextBook')}>
+        <Pressable onPress={goToNext} style={[carouselStyles.arrowButton, { minWidth: 48 / scale, minHeight: 48 / scale, alignItems: 'center', justifyContent: 'center' }]} accessibilityRole="button" accessibilityLabel={t('home.nextBook')}>
           <MaterialCommunityIcons name="chevron-right" size={28} color={colors.primaryDeep} />
         </Pressable>
       </View>
@@ -369,13 +385,14 @@ interface BookCardProps {
 function BookCard({ id, name, count, unit, languages, selected, width, onPress }: BookCardProps) {
   const { colors, type, fontFamilyBold } = useTheme();
   const { direction } = useT();
+  const reducedMotion = useReducedMotion();
   const [scale] = useState(() => new Animated.Value(1));
   const hovered = useRef(false);
   const [hovering, setHovering] = useState(false);
   const accent = BOOK_ACCENTS[id];
 
   const animate = (toValue: number) =>
-    Animated.spring(scale, {
+    reducedMotion ? scale.setValue(1) : Animated.spring(scale, {
       toValue,
       useNativeDriver: Platform.OS !== 'web',
       friction: 9,
@@ -385,13 +402,13 @@ function BookCard({ id, name, count, unit, languages, selected, width, onPress }
   const onHoverIn = () => {
     hovered.current = true;
     setHovering(true);
-    animate(1.035);
+    if (!reducedMotion) animate(1.035);
   };
 
   const onHoverOut = () => {
     hovered.current = false;
     setHovering(false);
-    animate(1);
+    if (!reducedMotion) animate(1);
   };
 
   return (
@@ -409,8 +426,8 @@ function BookCard({ id, name, count, unit, languages, selected, width, onPress }
         onPress={onPress}
         onHoverIn={onHoverIn}
         onHoverOut={onHoverOut}
-        onPressIn={() => animate(0.97)}
-        onPressOut={() => animate(hovered.current ? 1.035 : 1)}
+        onPressIn={() => { if (!reducedMotion) animate(0.97); }}
+        onPressOut={() => { if (!reducedMotion) animate(hovered.current ? 1.035 : 1); }}
         android_ripple={{ color: colors.border }}
         style={{
           borderRadius: radius.lg + 4,
@@ -471,7 +488,7 @@ function BookCard({ id, name, count, unit, languages, selected, width, onPress }
 export default function HomeScreen() {
   const router = useRouter();
   const { t, direction } = useT();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const corpusVersion = useCorpusVersion();
@@ -486,6 +503,9 @@ export default function HomeScreen() {
   // On a phone the four quick-action pills must share one narrow row, and the
   // chrome above the books should not push them down the screen.
   const compact = width < 600;
+  const carouselBackdrop = isDark
+    ? { backgroundColor: '#080B16', imageOpacity: 0.62, borderColor: 'rgba(242,182,50,0.28)' }
+    : { backgroundColor: '#FBF7ED', imageOpacity: 0.24, borderColor: 'rgba(168,132,46,0.2)' };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
@@ -524,15 +544,15 @@ export default function HomeScreen() {
               borderRadius: 22,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: colors.onPrimary,
+              backgroundColor: colors.primary,
             }}>
             <MaterialCommunityIcons name="music-clef-treble" size={24} color={colors.primaryDeep} />
           </View>
           <View style={{ flex: 1 }}>
-            <AppText variant="title" color={colors.onPrimary} numberOfLines={1} style={{ fontWeight: '700' }}>
+            <AppText variant="title" color={colors.text} numberOfLines={1} style={{ fontWeight: '700' }}>
               {t('appName')}
             </AppText>
-            <AppText variant="caption" color={colors.onPrimary} numberOfLines={1} style={{ opacity: 0.82 }}>
+            <AppText variant="caption" color={colors.text} numberOfLines={1} style={{ opacity: 0.82 }}>
               {t('home.tagline')}
             </AppText>
           </View>
@@ -545,7 +565,7 @@ export default function HomeScreen() {
               borderColor: 'rgba(255,255,255,0.28)',
               backgroundColor: 'rgba(255,255,255,0.16)',
             }}>
-            <AppText variant="caption" color={colors.onPrimary} style={{ fontWeight: '700' }}>
+            <AppText variant="caption" color={colors.text} style={{ fontWeight: '700' }}>
               {total} {t('home.hymnUnit')}
             </AppText>
           </View>
@@ -578,62 +598,115 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t(action.label)}
                 style={({ pressed }) => ({
-                  flexDirection: direction.row,
+                  flex: 1,
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  gap: compact ? 3 : spacing.xs,
-                  paddingHorizontal: compact ? spacing.sm : spacing.md,
-                  paddingVertical: spacing.sm,
-                  borderRadius: radius.pill,
+                  justifyContent: 'center',
+                  gap: compact ? spacing.xs : spacing.sm,
+                  paddingHorizontal: compact ? 2 : spacing.sm,
+                  paddingVertical: compact ? spacing.sm : spacing.md,
+                  borderRadius: radius.md,
                   borderWidth: 1,
                   borderColor: colors.border,
                   backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
-                  minHeight: 44,
+                  minHeight: compact ? 70 : 84,
+                  ...shadow.card,
                 })}>
-                <MaterialCommunityIcons name={action.icon} size={compact ? 15 : 18} color={colors.primary} />
+                <View style={{
+                  width: compact ? 28 : 34,
+                  height: compact ? 28 : 34,
+                  borderRadius: radius.pill,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.surfaceMuted,
+                }}>
+                  <MaterialCommunityIcons name={action.icon} size={compact ? 16 : 19} color={colors.primary} />
+                </View>
                 <AppText
                   variant="label"
-                  style={{ fontWeight: '600', fontSize: compact ? 12 : undefined }}>
+                  center
+                  numberOfLines={2}
+                  style={{ fontWeight: '600', fontSize: compact ? 10 : 12 }}>
                   {t(action.label)}
                 </AppText>
               </Pressable>
             ))}
           </View>
 
-          <AppText variant="title" center style={{ fontWeight: '700' }}>
-            {t('home.chooseTitle')}
-          </AppText>
-          <AppText
-            variant="caption"
-            center
-            color={colors.textMuted}
-            style={{ marginTop: spacing.xs }}>
-            {t('home.pickHint')}
-          </AppText>
           <View
             style={{
-              width: 36,
+              marginTop: compact ? spacing.xs : spacing.md,
+              paddingTop: compact ? spacing.md : spacing.xl,
+              paddingBottom: compact ? spacing.xs : spacing.md,
+              borderRadius: radius.lg + 4,
+              borderWidth: 1,
+              borderColor: carouselBackdrop.borderColor,
+              backgroundColor: carouselBackdrop.backgroundColor,
+              overflow: 'hidden',
+            }}>
+            <RNImage
+              source={require('../../../assets/images/home-music-bg.jpg')}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                opacity: carouselBackdrop.imageOpacity,
+              }}
+            />
+            <View style={{ alignItems: 'center', paddingHorizontal: spacing.md }}>
+              <View style={{
+                flexDirection: direction.row,
+                alignItems: 'center',
+                gap: spacing.sm,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.xs,
+                borderRadius: radius.pill,
+                backgroundColor: colors.surfaceMuted,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}>
+                <MaterialCommunityIcons name="bookshelf" size={17} color={colors.primary} />
+                <AppText variant="title" style={{ fontWeight: '700' }}>
+                  {t('home.chooseTitle')}
+                </AppText>
+              </View>
+              <AppText
+                variant="caption"
+                center
+                color={colors.textMuted}
+                style={{ marginTop: spacing.sm }}>
+                {t('home.pickHint')}
+              </AppText>
+            </View>
+
+            <View style={{
+              width: 44,
               height: 3,
               borderRadius: 2,
               backgroundColor: colors.primary,
               alignSelf: 'center',
               marginTop: compact ? spacing.sm : spacing.md,
-              marginBottom: compact ? spacing.md : spacing.xl,
-            }}
-          />
+              marginBottom: compact ? spacing.xs : spacing.sm,
+            }} />
 
-
-
-          <CircularCarousel
-            books={books}
-            selectedBook={book}
-            width={width}
-            onPress={(id) => {
-              setBook(id);
-              router.push('/library');
-            }}
-            t={t}
-            colors={colors}
-          />
+            <CircularCarousel
+              books={books}
+              selectedBook={book}
+              width={width}
+              onPress={(id) => {
+                setBook(id);
+                router.push({ pathname: '/library', params: { book: id } });
+              }}
+              t={t}
+              colors={colors}
+            />
+          </View>
         </View>
       </ScrollView>
     </View>
