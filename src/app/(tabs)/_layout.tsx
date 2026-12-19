@@ -100,6 +100,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="setlist" options={{ href: null, title: t('setlist.title') }} />
       <Tabs.Screen name="settings" options={{ href: null, title: t('settings.title') }} />
       <Tabs.Screen name="hymn/[id]" options={{ href: null, title: t('common.hymnNumber') }} />
+      <Tabs.Screen name="hymn-slide-sample" options={{ href: null, title: 'Hymn slide sample' }} />
       <Tabs.Screen name="admin" options={{ href: null, title: t('admin.title') }} />
       <Tabs.Screen name="admin-edit" options={{ href: null, title: t('admin.editHymn') }} />
       <Tabs.Screen name="admin-add" options={{ href: null, title: t('admin.addHymn') }} />
