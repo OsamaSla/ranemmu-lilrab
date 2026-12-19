@@ -6,20 +6,77 @@ import { useGoBack } from '../../hooks/useGoBack';
 import { useTheme } from '../../hooks/useTheme';
 import { palette, radius, spacing } from '../../theme/tokens';
 
-const arabicLines = [
-  'قد فدانى بالصليب · قد هدانى ذا الحبيب',
-  'رافعاً حملى الثقيل · ذا حبيبى يا جموع',
+/**
+ * Full-hymn preview using Book 3, hymn 7 ("إله الحب نجانى") from the bundled
+ * corpus. The Arabic and English text match the stored record; the Latin lines
+ * are a reading aid authored for this slide experiment.
+ */
+const STANZAS = [
+  {
+    label: 'القرار',
+    refrain: true,
+    arabic: [
+      'إله الحب نجانى · بموت الصلب أحيانى',
+      'بروح القدس يهدينى · يعزينى ويرعانى',
+    ],
+    latin: [
+      'Ilāh al-ḥubbi najjānī · bi-mawti aṣ-ṣalbi aḥyānī',
+      'Bi-rūḥi al-qudusi yahdīnī · yuʿazzīnī wa-yarʿānī',
+    ],
+    english: [
+      'God of Love, Rescue Me · By the cross of death, You make me live',
+      'Guide me by the Holy Spirit · Comfort me and care for me',
+    ],
+  },
+  {
+    label: '١',
+    arabic: [
+      'فهل ياقوم من حب · نظير ذلك الحب',
+      'برغم الشر والبعد · لأجلى مات بالصلب',
+    ],
+    latin: [
+      'Fa-hal yā qawmi min ḥubbin · naẓīru dhālika al-ḥubb',
+      'Bi-raghmi ash-sharri wal-buʿd · li-ajlī māta biṣ-ṣalb',
+    ],
+    english: [
+      'Is there love like this love?',
+      'Despite evil and distance, He died on the cross for me',
+    ],
+  },
+  {
+    label: '٢',
+    arabic: [
+      'غدا ماضى مستوراً · وصار الإثم مغفوراً',
+      'وفاض القلب تسبيحاً · وتهليلاً وتقديراً',
+    ],
+    latin: [
+      'Ghadā māḍī mastūran · wa-ṣāra al-ithmu maghfūran',
+      'Wa-fāḍa al-qalbu tasbīḥan · wa-tahlīlan wa-taqdīran',
+    ],
+    english: [
+      'The past is covered and hidden away · Sin is forgiven',
+      'The heart overflows with praise · Worship and glorification',
+    ],
+  },
+  {
+    label: '٣',
+    arabic: [
+      'تعالوا واشهدوا الحب · وذوقوا وانظروا الرب',
+      'إلى الحياة يدعوكم · فلبوا وافتحوا القلب',
+    ],
+    latin: [
+      'Taʿālaw wa-shhadū al-ḥubb · wa-dhūqū wa-nẓurū ar-Rabb',
+      'Ilā al-ḥayāti yadʿūkum · fa-labbū wa-ftaḥū al-qalb',
+    ],
+    english: [
+      'Come and witness love, taste and see the Lord',
+      'He calls you to life, respond and open your heart',
+    ],
+  },
 ];
 
-const latinLines = [
-  'Qad fadānī biṣ-ṣalīb · qad hadānī dhā al-ḥabīb',
-  'Rāfiʿan ḥamlī ath-thaqīl · dhā ḥabībī yā jumūʿ',
-];
-
-const englishLines = [
-  'He has redeemed me on the cross · He has guided me, this beloved one',
-  'Raising my heavy burden · This beloved one, oh crowds',
-];
+const HYMN_TITLE = 'إله الحب نجانى';
+const HYMN_META = 'الكتاب الثالث · ترنيمة ٧ · القرار و٣ مقاطع';
 
 export default function HymnSlideSampleScreen() {
   const goBack = useGoBack();
@@ -37,30 +94,37 @@ export default function HymnSlideSampleScreen() {
   };
   const sourceStyle = {
     color: '#F5F2E9',
-    fontSize: compact ? 16 : 25,
-    lineHeight: compact ? 30 : 42,
-    textAlign: 'right' as const,
+    fontSize: compact ? 16 : 23,
+    lineHeight: compact ? 29 : 38,
+    textAlign: 'center' as const,
     writingDirection: 'rtl' as const,
   };
   const latinStyle = {
+    color: '#D8DEEA',
+    fontSize: compact ? 11 : 15,
+    lineHeight: compact ? 17 : 24,
+    textAlign: 'center' as const,
+    writingDirection: 'ltr' as const,
+  };
+  const englishStyle = {
     color: '#F5F2E9',
-    fontSize: compact ? 11 : 17,
-    lineHeight: compact ? 17 : 30,
-    textAlign: 'left' as const,
+    fontSize: compact ? 12 : 15,
+    lineHeight: compact ? 19 : 24,
+    textAlign: 'center' as const,
+    writingDirection: 'ltr' as const,
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.readerBg }}>
       <ScrollView
         contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'center',
           alignItems: 'center',
           paddingTop: insets.top + spacing.md,
-          paddingBottom: insets.bottom + spacing.lg,
+          // The fixed tab bar overlays the ScrollView, so leave room for it.
+          paddingBottom: insets.bottom + 96,
           paddingHorizontal: spacing.md,
         }}>
-        <View style={{ width: '100%', maxWidth: 900 }}>
+        <View style={{ width: '100%', maxWidth: 760 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md }}>
             <IconButton
               name="arrow-right"
@@ -69,7 +133,7 @@ export default function HymnSlideSampleScreen() {
               onPress={goBack}
             />
             <View style={{ flex: 1, alignItems: 'center', marginRight: 44 }}>
-              <Text style={{ ...labelStyle, color: palette.gold }}>نموذج شريحة ترنيمة</Text>
+              <Text style={{ ...labelStyle, color: palette.gold }}>نموذج الترنيمة كاملة</Text>
             </View>
           </View>
 
@@ -80,85 +144,126 @@ export default function HymnSlideSampleScreen() {
               borderWidth: 1,
               borderRadius: radius.lg,
               padding: compact ? spacing.md : spacing.xl,
-              minHeight: compact ? undefined : 620,
-              justifyContent: compact ? 'flex-start' : 'space-between',
+              marginBottom: spacing.md,
+              alignItems: 'center',
             }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-              <Text style={labelStyle}>الكتاب الثالث · ترنيمة ٢ · المقطع ١</Text>
-              <Text style={{ ...labelStyle, textAlign: 'right' }}>قد فدانى بالصليب</Text>
-            </View>
-
-            <View style={{ alignItems: 'center', marginTop: compact ? spacing.lg : spacing.xl }}>
-              <Text style={{ ...labelStyle, color: colors.link, textAlign: 'center' }}>
-                النص العربي الأصلي
-              </Text>
-              {arabicLines.map((line, index) => (
-                <Text
-                  key={`${index}-${line}`}
-                  style={{
-                    ...sourceStyle,
-                    textAlign: 'center',
-                    marginTop: index === 0 ? spacing.sm : 2,
-                  }}>
-                  {line}
-                </Text>
-              ))}
-            </View>
-
-            <View
+            <Text style={{ ...labelStyle, color: colors.link, textAlign: 'center' }}>
+              {HYMN_META}
+            </Text>
+            <Text
               style={{
-                borderTopWidth: 1,
-                borderTopColor: 'rgba(190,204,235,0.18)',
-                marginTop: spacing.lg,
-                paddingTop: spacing.md,
+                color: '#F5F2E9',
+                fontSize: compact ? 22 : 32,
+                lineHeight: compact ? 36 : 48,
+                fontWeight: '700',
+                textAlign: 'center',
+                writingDirection: 'rtl',
+                marginTop: spacing.sm,
               }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-                <Text style={labelStyle}>كتابة صوتية لاتينية</Text>
-                <Text style={{ ...labelStyle, textAlign: 'right' }}>Transliteration</Text>
-              </View>
-              {latinLines.map((line, index) => (
-                <Text key={`${index}-${line}`} style={{ ...latinStyle, marginTop: index === 0 ? spacing.sm : 2 }}>
-                  {line}
-                </Text>
-              ))}
-            </View>
+              {HYMN_TITLE}
+            </Text>
+            <Text style={{ ...labelStyle, textAlign: 'center', marginTop: spacing.sm }}>
+              النص العربي + الكتابة اللاتينية + الترجمة الإنجليزية
+            </Text>
+          </View>
 
+          {STANZAS.map((stanza, stanzaIndex) => (
             <View
+              key={`${stanzaIndex}-${stanza.label}`}
               style={{
-                borderTopWidth: 1,
-                borderTopColor: 'rgba(190,204,235,0.18)',
-                marginTop: spacing.lg,
-                paddingTop: spacing.md,
-                alignItems: 'center',
+                backgroundColor: '#080B16',
+                borderColor: 'rgba(190,204,235,0.18)',
+                borderWidth: 1,
+                borderRadius: radius.lg,
+                padding: compact ? spacing.md : spacing.xl,
+                marginBottom: spacing.md,
               }}>
-              <Text style={{ ...labelStyle, color: colors.link, textAlign: 'center' }}>
-                الترجمة الإنجليزية في التطبيق · مسودة آلية
-              </Text>
-              {englishLines.map((line, index) => (
-                <Text
-                  key={`${index}-${line}`}
-                  style={{
-                    color: '#F5F2E9',
-                    fontSize: compact ? 12 : 15,
-                    lineHeight: compact ? 19 : 25,
-                    textAlign: 'center',
-                    marginTop: index === 0 ? spacing.sm : 2,
-                  }}>
-                  {line}
-                </Text>
-              ))}
-              <Text
+              <View
                 style={{
-                  color: '#AEB8CF',
-                  fontSize: compact ? 9 : 11,
-                  lineHeight: compact ? 13 : 17,
-                  textAlign: 'center',
-                  marginTop: spacing.md,
-                  maxWidth: 680,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: spacing.sm,
                 }}>
-                الكتابة اللاتينية للتوضيح الصوتي. الترجمة الإنجليزية هي النص المحفوظ في التطبيق وموسومة بأنها مسودة آلية.
-              </Text>
+                <Text
+                  style={{
+                    ...labelStyle,
+                    color: stanza.refrain ? colors.link : '#AEB8CF',
+                    fontSize: compact ? 11 : 12,
+                    lineHeight: compact ? 17 : 18,
+                  }}>
+                  {stanza.refrain ? 'القرار' : `المقطع ${stanza.label}`}
+                </Text>
+                <Text style={{ ...labelStyle, textAlign: 'right' }}>
+                  {`${stanzaIndex + 1} / ${STANZAS.length}`}
+                </Text>
+              </View>
+
+              <View style={{ marginTop: spacing.sm }}>
+                {stanza.arabic.map((line, index) => (
+                  <Text key={`${index}-${line}`} style={sourceStyle}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
+
+              <View
+                style={{
+                  borderTopWidth: 1,
+                  borderTopColor: 'rgba(190,204,235,0.18)',
+                  marginTop: spacing.md,
+                  paddingTop: spacing.sm,
+                }}>
+                <Text style={{ ...labelStyle, marginBottom: spacing.xs }}>كتابة صوتية لاتينية</Text>
+                {stanza.latin.map((line, index) => (
+                  <Text key={`${index}-${line}`} style={latinStyle}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
+
+              <View
+                style={{
+                  borderTopWidth: 1,
+                  borderTopColor: 'rgba(190,204,235,0.18)',
+                  marginTop: spacing.md,
+                  paddingTop: spacing.sm,
+                }}>
+                <Text style={{ ...labelStyle, color: colors.link, marginBottom: spacing.xs }}>
+                  الترجمة الإنجليزية في التطبيق · مسودة آلية
+                </Text>
+                {stanza.english.map((line, index) => (
+                  <Text key={`${index}-${line}`} style={englishStyle}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
             </View>
+          ))}
+
+          <View
+            style={{
+              backgroundColor: '#080B16',
+              borderColor: 'rgba(190,204,235,0.18)',
+              borderWidth: 1,
+              borderRadius: radius.lg,
+              padding: compact ? spacing.md : spacing.xl,
+              alignItems: 'center',
+            }}>
+            <Text style={{ ...labelStyle, color: colors.link, textAlign: 'center' }}>
+              نهاية الترنيمة
+            </Text>
+            <Text
+              style={{
+                color: '#AEB8CF',
+                fontSize: compact ? 10 : 12,
+                lineHeight: compact ? 16 : 19,
+                textAlign: 'center',
+                marginTop: spacing.sm,
+              }}>
+              الكتابة اللاتينية للتوضيح الصوتي. النص الإنجليزي هو ترجمة التطبيق المحفوظة وموسومة
+              بأنها مسودة آلية.
+            </Text>
           </View>
         </View>
       </ScrollView>
