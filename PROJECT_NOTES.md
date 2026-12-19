@@ -1,6 +1,14 @@
 # PROJECT NOTES — ranemmu-lilrab (hymn library / ترانيم)
 
-Last verified: 2026-12-16, commit 98675013 (interface improvements; full web build passed).
+Last verified: 2026-12-19, commit d6e451d7 (mobile hymn slide sample preview).
++
++## Mobile hymn slide sample
++
++- Hidden Expo route: `src/app/(tabs)/hymn-slide-sample.tsx` (`/hymn-slide-sample`), linked in `_layout.tsx` with `href: null`, so the bottom navigation is unchanged.
++- Preview uses Book 3 hymn 2 (`b30002`), verse 1: Arabic source first, Latin transliteration below, then the app's English translation marked AI draft. Chrome/labels are Arabic; dark navy/black palette matches the app.
++- Mobile capture is at `preview/hymn-slide-s26.png`, rendered at CSS 360×780 with `deviceScaleFactor: 3` (1080×2340 px, matching Galaxy S26's QHD+ panel ratio; CSS width is 360 dp for a 1080 px physical width at 3x density).
++- View locally at `http://localhost:8081/hymn-slide-sample` (Metro) or open `preview/hymn-slide-s26.png`.
++- Latest checks: `npm run typecheck`, `npm run lint`, and `git diff --check` passed; mobile Playwright preview rendered with no runtime errors.
 
 ## Hymn reader dark toolbar fix
 
